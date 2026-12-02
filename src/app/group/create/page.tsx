@@ -355,11 +355,7 @@ function GroupHubInner() {
         {gangs.length > 0 && (
           <div className="flex flex-col gap-3 mb-6">
             {[...gangs]
-              .sort((a, b) => {
-                const aActive = (gangBuys[a.id] || []).length;
-                const bActive = (gangBuys[b.id] || []).length;
-                return bActive - aActive; // active groups float to top
-              })
+              .sort((a, b) => (gangBuys[b.id] || []).length - (gangBuys[a.id] || []).length)
               .map((gang, i) => {
               const activeBuys = gangBuys[gang.id] || [];
               const hasActive = activeBuys.length > 0;
@@ -373,57 +369,51 @@ function GroupHubInner() {
                     border: hasActive ? "1px solid var(--emerald)" : "1px solid var(--border)",
                   }}
                 >
-                  {/* Emerald accent strip for live groups */}
-                  {hasActive && (
-                    <div className="h-[3px]" style={{ background: "var(--emerald)" }} />
-                  )}
+                  {/* Emerald top strip for live groups */}
+                  {hasActive && <div className="h-[3px]" style={{ background: "var(--emerald)" }} />}
 
-                  <div className={hasActive ? "p-4 pt-3" : "p-4"}>
-                    {/* Identity row */}
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        <span className="text-[22px] shrink-0">{gang.emoji || "\uD83D\uDC65"}</span>
-                        <div className="min-w-0">
-                          <p className="text-[15px] font-extrabold truncate" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>
-                            {gang.name}
-                          </p>
-                          <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                            {gang.memberCount} {gang.memberCount === 1 ? "member" : "members"}{gang.campus ? ` \u00B7 ${gang.campus}` : ""}
-                          </p>
-                        </div>
-                      </div>
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2" strokeLinecap="round" className="shrink-0"><path d="m9 18 6-6-6-6" /></svg>
+                  <div className="flex items-stretch">
+                    {/* Emoji column — colored background gives each card identity */}
+                    <div
+                      className="w-[56px] flex items-center justify-center shrink-0"
+                      style={{ background: hasActive ? "var(--emerald-soft)" : "var(--sand)" }}
+                    >
+                      <span className="text-[26px]">{gang.emoji || "\uD83D\uDC65"}</span>
                     </div>
 
-                    {/* Status block — the star of each card */}
-                    {hasActive ? (
-                      <div className="mt-3 flex flex-col gap-2">
-                        {activeBuys.map((buy) => (
-                          <div
-                            key={buy.id}
-                            className="flex items-center gap-3 p-2.5 rounded-[10px]"
-                            style={{ background: "var(--emerald-soft)" }}
-                          >
+                    {/* Content */}
+                    <div className="flex-1 min-w-0 p-3.5">
+                      {/* Name + meta row */}
+                      <div className="flex items-center justify-between mb-0.5">
+                        <p className="text-[15px] font-extrabold truncate" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>
+                          {gang.name}
+                        </p>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2" strokeLinecap="round" className="shrink-0 ml-2"><path d="m9 18 6-6-6-6" /></svg>
+                      </div>
+                      <p className="text-[11px] mb-1" style={{ color: "var(--text-muted)" }}>
+                        {gang.memberCount} {gang.memberCount === 1 ? "member" : "members"}{gang.campus ? ` \u00B7 ${gang.campus}` : ""}
+                      </p>
+
+                      {/* Status */}
+                      {hasActive ? (
+                        activeBuys.map((buy) => (
+                          <div key={buy.id} className="flex items-center gap-2 mt-2 p-2 rounded-[8px]" style={{ background: "var(--emerald-soft)" }}>
                             <div className="pool-dot shrink-0" />
                             <div className="min-w-0 flex-1">
-                              <p className="text-[13px] font-bold truncate" style={{ color: "var(--text)" }}>
-                                {buy.restaurantName}
-                              </p>
-                              <p className="text-[11px]" style={{ color: "var(--emerald)" }}>
+                              <p className="text-[12px] font-bold truncate" style={{ color: "var(--text)" }}>{buy.restaurantName}</p>
+                              <p className="text-[10px]" style={{ color: "var(--emerald)" }}>
                                 {buy.paidMemberCount} {buy.paidMemberCount === 1 ? "commitment" : "commitments"} &middot; {buy.currentDiscount > 0 ? `${buy.currentDiscount}% off` : "filling up"} &middot; {timeLeft(buy.deadline)}
                               </p>
                             </div>
-                            <span className="text-[14px] font-extrabold shrink-0 tabular-nums" style={{ color: "var(--emerald)" }}>
+                            <span className="text-[13px] font-extrabold tabular-nums shrink-0" style={{ color: "var(--emerald)" }}>
                               {buy.currentDiscount > 0 ? `-${buy.currentDiscount}%` : ""}
                             </span>
                           </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-[11px] mt-1.5" style={{ color: "var(--text-muted)" }}>
-                        No orders right now
-                      </p>
-                    )}
+                        ))
+                      ) : (
+                        <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>No orders right now</p>
+                      )}
+                    </div>
                   </div>
                 </Link>
               );
