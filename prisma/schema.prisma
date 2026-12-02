@@ -685,11 +685,12 @@ model GroupOrder {
   coordinatorId   String
   gangId          String?
   inviteCode      String           @unique
-  deliveryAddress String
+  deliveryAddress String           @default("")
   deliveryLat     Float?
   deliveryLng     Float?
   deadline        DateTime
   status          GroupOrderStatus @default(OPEN)
+  minSize         Int              @default(3)
   deliveryFee     Int              @default(0)
   settled         Boolean          @default(false)
   settledAt       DateTime?
@@ -707,6 +708,7 @@ model GroupOrderMember {
   userId          String
   items           Json          @default("[]")
   subtotal        Int           @default(0)
+  discountPct     Int           @default(0) // the discount % this member paid at
   deliveryShare   Int           @default(0)
   fulfillmentType String        @default("PICKUP") // PICKUP | DELIVERY
   deliveryAddress String?
