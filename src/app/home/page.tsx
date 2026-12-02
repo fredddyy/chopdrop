@@ -71,7 +71,6 @@ function StoreImg({ src, fallback }: { src: string | null; fallback: string }) {
 
 function ChopCountdownBar({ productId }: { productId: string }) {
   const [left, setLeft] = useState(0);
-  const [expired, setExpired] = useState(false);
   useEffect(() => {
     let code: string | null = null;
     try {
@@ -82,15 +81,6 @@ function ChopCountdownBar({ productId }: { productId: string }) {
     fetch(`/api/chop/${code}`).then(r => r.json()).then(d => {
       if (d.success && d.data?.expiresAt) {
         const deadline = new Date(d.data.expiresAt).getTime();
-        if (deadline < Date.now() || d.data.status === "EXPIRED") {
-          // Clean up expired code
-          try {
-            const saved = localStorage.getItem("chopdrop-chop-codes");
-            if (saved) { const codes = JSON.parse(saved); delete codes[productId]; localStorage.setItem("chopdrop-chop-codes", JSON.stringify(codes)); }
-          } catch {}
-          setExpired(true);
-          return;
-        }
         const tick = () => setLeft(Math.max(0, Math.floor((deadline - Date.now()) / 1000)));
         tick();
         const iv = setInterval(tick, 1000);
@@ -98,7 +88,7 @@ function ChopCountdownBar({ productId }: { productId: string }) {
       }
     }).catch(() => {});
   }, [productId]);
-  if (expired || left <= 0) return null;
+  if (left <= 0) return null;
   const h = Math.floor(left / 3600);
   const m = Math.floor((left % 3600) / 60);
   const s = left % 60;
@@ -778,29 +768,35 @@ export default function HomePage() {
                             <img src={r.imageUrl} alt="" className="w-full h-full object-cover" />
                           </div>
                         )}
+                        {/* Discount badge — top left of banner */}
+                        {r.groupDiscount > 0 && (
+                          <span className="absolute top-3 left-3 text-[10px] font-extrabold px-2.5 py-1 rounded-full text-white" style={{ background: "var(--coral)" }}>
+                            {r.groupDiscount}% off · 3+ people
+                          </span>
+                        )}
                         {/* Group activity — on banner */}
                         {(r.livePools.count > 0 || r.groupDealCount > 0) && (
                           <span className="absolute top-3 right-3 text-[10px] font-bold px-2.5 py-1 rounded-full inline-flex items-center gap-1 text-white" style={{ background: r.livePools.count > 0 ? "var(--coral)" : "rgba(0,0,0,0.7)" }}>
                             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>
                             {r.livePools.count > 0
-                              ? "Group buying now"
+                              ? `${r.livePools.count} ${r.livePools.count === 1 ? "group" : "groups"} buying`
                               : `${r.groupDealCount} ${r.groupDealCount === 1 ? "deal" : "deals"}`}
                           </span>
                         )}
                         {/* Pool rows — bottom-right of banner */}
                         {r.livePools.pools.length > 0 && (
                           <div className="absolute bottom-2 right-2 flex flex-col gap-0.5 items-end">
-                            {r.livePools.pools.slice(0, 1).map((pool, pi) => (
+                            {r.livePools.pools.slice(0, 3).map((pool, pi) => (
                               <div key={pi} className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full" style={{ background: "rgba(0,0,0,0.7)" }}>
-                                <div className="flex -space-x-2">
+                                <div className="flex -space-x-1.5">
                                   {Array.from({ length: Math.min(pool.minSize, 5) }).map((_, j) => {
                                     const filled = j < pool.memberCount;
                                     return (
-                                      <div key={j} className="w-[24px] h-[24px] rounded-full flex items-center justify-center overflow-hidden"
-                                        style={{ background: filled ? "var(--coral)" : "rgba(255,255,255,0.2)", border: filled ? "2px solid rgba(0,0,0,0.5)" : "1.5px dashed rgba(255,255,255,0.35)" }}>
+                                      <div key={j} className="w-[18px] h-[18px] rounded-full flex items-center justify-center overflow-hidden"
+                                        style={{ background: filled ? "var(--coral)" : "rgba(255,255,255,0.2)", border: filled ? "1.5px solid rgba(0,0,0,0.5)" : "1.5px dashed rgba(255,255,255,0.35)" }}>
                                         {filled && pool.memberAvatars[j]
                                           ? <img src={pool.memberAvatars[j]} alt="" className="w-full h-full object-cover" />
-                                          : filled ? <span className="text-[9px] font-bold text-white">{pool.memberNames[j]?.charAt(0) || "!"}</span>
+                                          : filled ? <span className="text-[7px] font-bold text-white">{pool.memberNames[j]?.charAt(0) || "!"}</span>
                                           : null}
                                       </div>
                                     );
