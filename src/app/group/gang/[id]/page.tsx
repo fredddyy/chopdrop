@@ -154,7 +154,6 @@ function GangDetailInner() {
 
 
   const activeBuys = groupBuys.filter((b) => b.status === "OPEN" && new Date(b.deadline) > new Date());
-  const pastBuys = groupBuys.filter((b) => b.status !== "OPEN" || new Date(b.deadline) <= new Date());
 
   if (loading) {
     return (
@@ -431,33 +430,52 @@ function GangDetailInner() {
           </div>
         </div>
 
-        {/* ── Past group buys ── */}
-        {pastBuys.length > 0 && (
-          <div className="mb-5 card-enter card-enter-5">
-            <h3 className="text-[11px] font-extrabold uppercase tracking-[0.15em] mb-3" style={{ color: "var(--text-muted)" }}>
-              Past group buys
-            </h3>
-            <div className="flex flex-col gap-2">
-              {pastBuys.slice(0, 5).map((buy) => (
-                <div key={buy.id} className="flex items-center gap-3 p-3 rounded-[12px]" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
-                  <div className="w-[34px] h-[34px] rounded-full flex items-center justify-center shrink-0" style={{ background: "var(--sand)" }}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-bold truncate" style={{ color: "var(--text)" }}>{buy.restaurantName}</p>
-                    <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                      {buy.memberCount} {buy.memberCount === 1 ? "order" : "orders"} &middot; {buy.currentDiscount > 0 ? `${buy.currentDiscount}% off` : "Did not fill"}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        {/* ── Featured stores — horizontal scroll ── */}
+        <FeaturedStores />
 
       </div>
 
       <BottomNav />
     </main>
+  );
+}
+
+function FeaturedStores() {
+  const [stores, setStores] = useState<{ id: string; name: string; imageUrl: string | null; heroImage: string | null }[]>([]);
+
+  useEffect(() => {
+    fetch("/api/stores?category=Food")
+      .then(r => r.json())
+      .then(d => { if (d.success) setStores(d.data || []); })
+      .catch(() => {});
+  }, []);
+
+  if (stores.length === 0) return null;
+
+  return (
+    <div className="mb-5 card-enter card-enter-5">
+      <h3 className="text-[11px] font-extrabold uppercase tracking-[0.15em] mb-3" style={{ color: "var(--text-muted)" }}>
+        Featured stores
+      </h3>
+      <div className="overflow-x-auto hide-scrollbar -mx-5 px-5">
+        <div className="flex gap-2.5 w-max">
+          {stores.slice(0, 8).map((store) => (
+            <Link key={store.id} href={`/store/${store.id}`} className="shrink-0 w-[120px] rounded-[14px] overflow-hidden press-feedback" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
+              <div className="h-[72px]" style={{ background: "var(--sand)" }}>
+                {(store.heroImage || store.imageUrl) ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={store.heroImage || store.imageUrl || ""} alt={store.name} className="w-full h-full object-cover" loading="lazy" />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-[18px] font-extrabold" style={{ color: "var(--text-muted)", opacity: 0.15 }}>{store.name.charAt(0)}</div>
+                )}
+              </div>
+              <div className="p-2">
+                <p className="text-[11px] font-bold truncate" style={{ color: "var(--text)" }}>{store.name}</p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
