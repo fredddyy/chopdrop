@@ -24,6 +24,7 @@ export async function GET(request: NextRequest) {
           select: {
             userId: true,
             paymentStatus: true,
+            commitmentPaid: true,
             user: { select: { firstName: true } },
           },
           orderBy: { createdAt: "desc" },
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest) {
 
     if (!order) return NextResponse.json({ success: true, data: null });
 
-    const paidCount = order.members.filter(m => m.paymentStatus === "SUCCESS").length;
+    const paidCount = order.members.filter(m => m.commitmentPaid).length;
     const tiers = parseGroupTiers(order.restaurant.groupTiers);
     const { discount, nextTier } = getGroupDiscount(tiers, paidCount);
 
@@ -68,13 +69,13 @@ export async function GET(request: NextRequest) {
       include: {
         restaurant: { select: { name: true, imageUrl: true, groupTiers: true } },
         coordinator: { select: { firstName: true } },
-        members: { select: { id: true, paymentStatus: true } },
+        members: { select: { id: true, paymentStatus: true, commitmentPaid: true } },
       },
       orderBy: { createdAt: "desc" },
     });
 
     const data = orders.map((o) => {
-      const paidCount = o.members.filter((m) => m.paymentStatus === "SUCCESS").length;
+      const paidCount = o.members.filter((m) => m.commitmentPaid).length;
       const tiers = parseGroupTiers(o.restaurant.groupTiers);
       const { discount } = getGroupDiscount(tiers, paidCount);
       return {

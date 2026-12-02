@@ -39,17 +39,19 @@ export async function POST(
 
   const member = group.members.find(m => m.userId === user.id);
   if (!member) return NextResponse.json({ success: false, error: "You're not in this group. Join first." }, { status: 400 });
+  if (!member.commitmentPaid) return NextResponse.json({ success: false, error: "Pay the \u20A61,000 commitment fee first" }, { status: 400 });
   if (member.paymentStatus === "PAID" || member.paymentStatus === "SUCCESS") {
     return NextResponse.json({ success: false, error: "You already paid for this group order" }, { status: 400 });
   }
 
-  // Calculate totals
+  // Calculate totals — commitment fee credited toward order
   const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
-  const paidCount = group.members.filter(m => m.paymentStatus === "PAID" || m.paymentStatus === "SUCCESS").length;
-  const currentDiscount = getCurrentDiscount(paidCount + 1); // include this member
+  const commitmentCount = group.members.filter(m => m.commitmentPaid).length;
+  const currentDiscount = getCurrentDiscount(commitmentCount);
   const discountedTotal = Math.round(subtotal * (1 - currentDiscount / 100));
   const serviceFee = 10000; // ₦100
-  const payAmount = discountedTotal + serviceFee;
+  const commitmentCredit = 100000; // ₦1,000 already paid
+  const payAmount = Math.max(0, discountedTotal + serviceFee - commitmentCredit);
 
   // Save items on the member record
   const reference = `group_${group.inviteCode}_${user.id.slice(0, 6)}_${Date.now()}`;

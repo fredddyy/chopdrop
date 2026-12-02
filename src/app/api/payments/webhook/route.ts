@@ -22,6 +22,8 @@ export async function POST(request: NextRequest) {
       await handleGroupOrderPayment(reference, amount);
     } else if (reference.startsWith("instant_")) {
       await handleInstantOrderPayment(reference, amount);
+    } else if (reference.startsWith("commit_")) {
+      await handleCommitmentPayment(reference);
     } else if (reference.startsWith("chop_")) {
       await handleChopPayment(reference);
     } else {
@@ -52,6 +54,19 @@ async function handleGroupOrderPayment(reference: string, amount: number) {
   await prisma.groupOrderMember.update({
     where: { id: member.id },
     data: { paymentStatus: "SUCCESS", paidAt: new Date() },
+  });
+}
+
+// Handle commitment fee payments for group buys
+async function handleCommitmentPayment(reference: string) {
+  const member = await prisma.groupOrderMember.findFirst({
+    where: { commitmentRef: reference },
+  });
+  if (!member || member.commitmentPaid) return;
+
+  await prisma.groupOrderMember.update({
+    where: { id: member.id },
+    data: { commitmentPaid: true },
   });
 }
 

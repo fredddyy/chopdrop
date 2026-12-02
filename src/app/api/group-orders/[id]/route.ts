@@ -30,7 +30,7 @@ export async function GET(
   if (!groupOrder) return NextResponse.json({ success: false, error: "Group order not found" }, { status: 404 });
 
   // Calculate tier info
-  const paidCount = groupOrder.members.filter((m) => m.paymentStatus === "SUCCESS").length;
+  const paidCount = groupOrder.members.filter((m) => m.commitmentPaid).length;
   const tiers = parseGroupTiers(groupOrder.restaurant.groupTiers);
   const { discount, tierIndex, nextTier } = getGroupDiscount(tiers, paidCount);
 

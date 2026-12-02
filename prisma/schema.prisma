@@ -712,6 +712,8 @@ model GroupOrderMember {
   deliveryShare   Int           @default(0)
   fulfillmentType String        @default("PICKUP") // PICKUP | DELIVERY
   deliveryAddress String?
+  commitmentPaid  Boolean       @default(false)
+  commitmentRef   String?       @unique
   paymentRef      String?       @unique
   paymentStatus   PaymentStatus @default(PENDING)
   paidAt          DateTime?

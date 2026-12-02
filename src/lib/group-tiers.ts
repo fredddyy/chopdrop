@@ -7,6 +7,7 @@ export const GROUP_TIERS = [
 
 export const GROUP_WINDOW_MINS = 45;
 export const GROUP_MIN_SIZE = 3;
+export const COMMITMENT_FEE = 100000; // ₦1,000 in kobo
 
 export function getCurrentTier(paidCount: number): typeof GROUP_TIERS[number] | null {
   let best: typeof GROUP_TIERS[number] | null = null;

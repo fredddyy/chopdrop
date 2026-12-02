@@ -27,7 +27,7 @@ export async function GET(
     return NextResponse.json({ success: false, error: "Group not found" }, { status: 404 });
   }
 
-  const paidCount = group.members.filter(m => m.paymentStatus === "PAID" || m.paymentStatus === "SUCCESS").length;
+  const paidCount = group.members.filter(m => m.commitmentPaid).length;
   const currentTier = getCurrentTier(paidCount);
   const nextTier = getNextTier(paidCount);
   const discount = getCurrentDiscount(paidCount);
