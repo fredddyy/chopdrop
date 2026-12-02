@@ -406,62 +406,94 @@ export default function StorePage() {
         </div>
       )}
 
-      {/* ═══ GROUP ORDER SECTION ═══ */}
+      {/* ═══ GROUP ORDER — solo group buy (original feature) ═══ */}
       {store.groupDiscount > 0 && poolsLoaded && !groupCode && (() => {
         const discount = store.groupDiscount;
+        const minPeople = 3;
+        const windowMins = 25;
+        const activePool = livePools.find(lp => lp.memberCount > 0);
+        const members = activePool?.memberCount || 0;
+        const hasPool = members > 0;
+        const showAvatars = hasPool ? Math.max(members + 2, 5) : 5;
+        const overflow = hasPool && members > 5 ? members - 5 : 0;
         const storeCartItems = cart.items.filter(ci => ci.restaurantId === id || ci.restaurantName === store.name);
         const cartSubtotal = storeCartItems.reduce((s, ci) => s + ci.price * ci.quantity, 0);
         const groupPrice = cartSubtotal > 0 ? Math.round(cartSubtotal * (1 - discount / 100)) : 0;
-
-        async function handleStartGroup() {
-          setGroupCreating(true);
-          try {
-            const res = await fetch("/api/group-orders/create", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ restaurantId: id }),
-            });
-            const d = await res.json();
-            if (d.success && d.data?.inviteCode) {
-              router.push(`/group/${d.data.inviteCode}`);
-            } else {
-              setAddedToast(d.error || "Could not create group");
-              setTimeout(() => setAddedToast(""), 2000);
-            }
-          } catch {
-            setAddedToast("Network error");
-            setTimeout(() => setAddedToast(""), 2000);
-          }
-          setGroupCreating(false);
-        }
-
+        const AVATAR_BG = ["#E84C3D", "#F39C12", "#3498DB", "#1ABC9C", "#9B59B6"];
+        const poolDeadline = activePool?.deadline ? new Date(activePool.deadline).getTime() : 0;
         return (
         <div className="px-5 mt-4">
+          {/* Header */}
           <div className="flex items-center justify-between mb-1.5">
             <div className="flex items-center gap-2">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text)" strokeWidth="2" strokeLinecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>
-              <span className="text-[13px] font-bold" style={{ color: "var(--text)" }}>Order together &amp; save more</span>
+              <span className="text-[13px] font-bold" style={{ color: "var(--text)" }}>Join others ordering &amp; save</span>
             </div>
             <button type="button" onClick={() => setHowItWorksOpen(!howItWorksOpen)} className="text-[10px] font-bold press-feedback" style={{ color: "var(--coral)" }}>How?</button>
           </div>
-          <p className="text-[11px] mb-2.5" style={{ color: "var(--text-muted)" }}>30% off at 3 people · 40% at 5 · 50% at 10 · 45min window</p>
+          <p className="text-[11px] mb-2.5" style={{ color: "var(--text-muted)" }}>Minimum of {minPeople} people needed · {discount}% off · {windowMins}min window</p>
 
-          {/* Card — tappable to create group */}
-          <button type="button" onClick={handleStartGroup} disabled={groupCreating}
-            className="w-full rounded-[16px] p-4 press-feedback text-left disabled:opacity-50" style={{ background: "var(--sand)" }}>
+          {/* Solo group card — avatars + timer + status */}
+          <div className="rounded-[16px] p-4" style={{ background: "var(--sand)" }}>
             <div className="flex items-center justify-between">
+              <div className="flex items-center">
+                <div className="flex -space-x-2">
+                  {Array.from({ length: Math.min(showAvatars, 5) }).map((_, j) => {
+                    const filled = j < members;
+                    return (
+                    <div key={j} className="w-[32px] h-[32px] rounded-full flex items-center justify-center text-[10px] font-bold overflow-hidden"
+                      style={{
+                        background: filled ? AVATAR_BG[j % AVATAR_BG.length] : "var(--card)",
+                        border: filled ? "2.5px solid var(--sand)" : "1.5px dashed var(--text-muted)",
+                        color: filled ? "white" : "var(--text-muted)",
+                      }}>
+                      {filled && activePool?.memberAvatars?.[j]
+                        ? <img src={activePool.memberAvatars[j]} alt="" className="w-full h-full object-cover" />
+                        : filled ? (activePool?.memberNames?.[j]?.charAt(0) || String.fromCharCode(65 + j)) : <User size={12} />}
+                    </div>
+                    );
+                  })}
+                </div>
+                {overflow > 0 && <span className="text-[10px] font-extrabold ml-1.5" style={{ color: "var(--text-secondary)" }}>+{overflow}</span>}
+              </div>
+              <div className="shrink-0">
+                {hasPool && poolDeadline > 0 ? (
+                  <GroupCountdown deadline={poolDeadline} />
+                ) : (
+                  <StaticCountdown mins={windowMins} />
+                )}
+              </div>
+            </div>
+            <div className="flex items-center justify-between mt-2.5">
               <div>
-                <p className="text-[13px] font-bold" style={{ color: "var(--text)" }}>
-                  {groupCreating ? "Creating group..." : "Create group order"}
+                <p className="text-[13px] font-bold" style={{ color: hasPool ? "var(--emerald)" : "var(--text)" }}>
+                  {!hasPool ? "Start group buy" : "Join group"}
                 </p>
-                <p className="text-[10px] font-medium mt-0.5" style={{ color: "var(--text-muted)" }}>Share with friends · everyone picks their own items</p>
+                <p className="text-[10px] font-medium mt-0.5" style={{ color: "var(--text-muted)" }}>minimum of {minPeople} people needed</p>
               </div>
               {cartSubtotal > 0 ? (
                 <p className="text-[16px] font-extrabold tabular-nums leading-none shrink-0" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>{fp(groupPrice)}</p>
               ) : (
-                <span className="text-[13px] font-extrabold shrink-0" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--coral)" }}>Up to 50% off</span>
+                <span className="text-[13px] font-extrabold shrink-0" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--coral)" }}>Save {discount}%</span>
               )}
             </div>
+          </div>
+
+          {/* Create group order — separate button below */}
+          <button type="button" onClick={async () => {
+            setGroupCreating(true);
+            try {
+              const res = await fetch("/api/group-orders/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ restaurantId: id }) });
+              const d = await res.json();
+              if (d.success && d.data?.inviteCode) router.push(`/group/${d.data.inviteCode}`);
+              else { setAddedToast(d.error || "Could not create group"); setTimeout(() => setAddedToast(""), 2000); }
+            } catch { setAddedToast("Network error"); setTimeout(() => setAddedToast(""), 2000); }
+            setGroupCreating(false);
+          }} disabled={groupCreating}
+            className="w-full mt-2.5 h-[44px] rounded-[12px] flex items-center justify-center gap-2 text-[12px] font-bold press-feedback disabled:opacity-50"
+            style={{ background: "var(--card)", border: "1.5px solid var(--border)", color: "var(--text)" }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--coral)" strokeWidth="2" strokeLinecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+            {groupCreating ? "Creating..." : "Create group order · up to 50% off"}
           </button>
         </div>
         );
