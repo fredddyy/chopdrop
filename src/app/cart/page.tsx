@@ -37,6 +37,18 @@ export default function CartPage() {
   const [restaurantInfo, setRestaurantInfo] = useState<Record<string, { groupTarget: number; groupDiscount: number; groupWindowMins: number; groupTiers: Array<{ min: number; discount: number }>; deliveryFee: number; groupDeliveryPct: number; poolMemberCount: number }>>({});
   const [infoLoaded, setInfoLoaded] = useState(false);
 
+  // Group buy context from localStorage
+  const [groupBuyCtx, setGroupBuyCtx] = useState<{ groupOrderId: string; inviteCode: string; discount: number; commitmentPaid: boolean; deliveryAddress: string } | null>(null);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("chopdrop-active-group-buy");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed.commitmentPaid) setGroupBuyCtx(parsed);
+      }
+    } catch {}
+  }, []);
+
   // Fetch group order info + pool data for restaurants in cart
   useEffect(() => {
     const restIds = [...new Set(cart.items.map(i => i.restaurantId).filter(Boolean))] as string[];
@@ -155,11 +167,20 @@ export default function CartPage() {
   const firstRestInfo = Object.values(restaurantInfo)[0];
   const baseDeliveryFee = realDeliveryFee !== null ? realDeliveryFee : (firstRestInfo?.deliveryFee || (deliveryPref?.fee || 50000));
 
-  // Apply group discounts per restaurant using tier system
+  // Apply group discounts — group buy context takes priority over per-restaurant modes
   const { groupSavings, isGroupMode, groupMemberCount, groupDeliveryFee } = (() => {
+    // Group buy discount pool — applies to ALL items regardless of restaurant
+    if (groupBuyCtx) {
+      const discount = groupBuyCtx.discount || 0;
+      const savings = Math.round(cart.subtotal * discount / 100);
+      // Free delivery when using group address
+      return { groupSavings: savings, isGroupMode: true, groupMemberCount: 3, groupDeliveryFee: 0 };
+    }
+
+    // Fallback: per-restaurant group mode (legacy)
     let savings = 0;
     let isGroup = false;
-    const memberCount = 3; // flat minimum
+    const memberCount = 3;
     let groupDelFee = baseDeliveryFee;
 
     const restaurants = new Map<string, number>();
@@ -175,10 +196,8 @@ export default function CartPage() {
       const info = restId ? restaurantInfo[restId] : null;
       if (mode === "group" && info) {
         isGroup = true;
-        // Flat discount — use restaurant's groupDiscount (default 30%)
         const discount = info.groupDiscount || 30;
         savings += Math.round(restSubtotal * discount / 100);
-        // Split delivery by 3 people
         groupDelFee = Math.round(baseDeliveryFee / memberCount / 1000) * 1000;
       }
     }
@@ -186,10 +205,11 @@ export default function CartPage() {
     return { groupSavings: savings, isGroupMode: isGroup, groupMemberCount: memberCount, groupDeliveryFee: groupDelFee };
   })();
 
+  const commitmentCredit = groupBuyCtx ? 100000 : 0; // ₦1,000 commitment applied
   const deliveryFee = isGroupMode ? groupDeliveryFee : baseDeliveryFee;
   const deliverySavings = isGroupMode ? baseDeliveryFee - deliveryFee : 0;
-  const totalSavings = groupSavings + deliverySavings;
-  const orderTotal = cart.subtotal - groupSavings + deliveryFee + serviceFee;
+  const totalSavings = groupSavings + deliverySavings + commitmentCredit;
+  const orderTotal = Math.max(0, cart.subtotal - groupSavings + deliveryFee + serviceFee - commitmentCredit);
   const portionCount = cart.items.reduce((s, i) => s + i.quantity, 0);
 
   async function handleConnectOffice() {
@@ -246,15 +266,34 @@ export default function CartPage() {
     setError(null); setLoading(true); setConfirmOpen(false);
     saveCustomerProfile({ name: customerName.trim(), phone: customerPhone.trim(), email: "", deliveryAddress: deliveryAddress.trim(), preferredFulfillment: "DELIVERY", officeId, officeName, collectionPoint });
     try {
-      const items = cart.items.map(i => ({ productId: i.dailyMenuId, quantity: i.quantity, price: i.price }));
+      const items = cart.items.map(i => ({ productId: i.dailyMenuId, name: i.name, quantity: i.quantity, price: i.price, imageUrl: i.imageUrl }));
 
+      // ═══ Group buy checkout — route through group order API ═══
+      if (groupBuyCtx) {
+        const res = await fetch(`/api/group-orders/by-code/${groupBuyCtx.inviteCode}/checkout`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ items }),
+        });
+        const data = await res.json();
+        if (!data.success) { setError(data.error || "Something went wrong"); setLoading(false); return; }
+        if (data.data.authorizationUrl) {
+          localStorage.setItem("chopdrop-clear-cart-on-success", "true");
+          window.location.href = data.data.authorizationUrl;
+        } else if (orderTotal === 0) {
+          cart.clearCart();
+          localStorage.removeItem("chopdrop-active-group-buy");
+          window.location.href = "/orders";
+        } else { setError("Payment failed. Try again."); setLoading(false); }
+        return;
+      }
+
+      // ═══ Normal solo checkout ═══
       const primaryProductId = items[0].productId.replace("instant-", "");
       const payload: Record<string, unknown> = { items, deliveryOption: deliveryToggle, clientTotal: orderTotal };
 
-      // If group mode, apply discount but DON'T join pool yet (join after payment confirms)
       if (isGroupMode) {
         payload.groupDiscount = true;
-        // Save group intent so we can join pool after payment
         localStorage.setItem("chopdrop-pending-group", JSON.stringify({ productId: primaryProductId, minSize: 3, quantity: items[0].quantity }));
       }
       if (deliveryToggle === "delivery" && deliveryPref?.lat && deliveryPref?.lng) {
@@ -269,8 +308,6 @@ export default function CartPage() {
       const data = await res.json();
       if (!data.success) { setError(data.error || "Something went wrong"); setLoading(false); return; }
       if (data.data.authorizationUrl) {
-        // Don't clear cart — keep it so user can retry if payment is cancelled
-        // Cart will be cleared on the orders page after successful payment return
         localStorage.setItem("chopdrop-clear-cart-on-success", "true");
         window.location.href = data.data.authorizationUrl;
       } else if (orderTotal === 0) {

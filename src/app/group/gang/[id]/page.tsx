@@ -32,6 +32,8 @@ interface GroupBuy {
   deadline: string;
   deliveryAddress: string;
   inviteCode: string;
+  myCommitment: boolean;
+  myPaymentStatus: string | null;
 }
 
 function timeLeft(deadline: string): string {
@@ -372,29 +374,61 @@ function GangDetailInner() {
         })()}
 
         {/* ── Action button ── */}
-        {activeBuys.length === 0 ? (
-          <button
-            type="button"
-            onClick={handleStartGroupBuy}
-            disabled={committing}
-            className="w-full h-[50px] rounded-[12px] flex items-center justify-between px-5 text-[15px] font-bold text-white press-feedback disabled:opacity-50 mb-5 card-enter card-enter-4"
-            style={{ background: "var(--coral)" }}
-          >
-            <span>{committing ? "Starting\u2026" : "Start a group buy"}</span>
-            <span className="text-[12px] font-medium opacity-80">{"\u20A6"}1,000 commitment</span>
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => handleCommitToGroupBuy(activeBuys[0].id)}
-            disabled={committing}
-            className="w-full h-[50px] rounded-[12px] flex items-center justify-between px-5 text-[15px] font-bold text-white press-feedback disabled:opacity-50 mb-5 card-enter card-enter-4"
-            style={{ background: "var(--emerald)" }}
-          >
-            <span>{committing ? "Joining\u2026" : "Commit to this order"}</span>
-            <span className="text-[12px] font-medium opacity-80">{"\u20A6"}1,000</span>
-          </button>
-        )}
+        {(() => {
+          const activeBuy = activeBuys.length > 0 ? activeBuys[0] : null;
+          if (!activeBuy) {
+            // No active buy → Start one
+            return (
+              <button
+                type="button"
+                onClick={handleStartGroupBuy}
+                disabled={committing}
+                className="w-full h-[50px] rounded-[12px] flex items-center justify-between px-5 text-[15px] font-bold text-white press-feedback disabled:opacity-50 mb-5 card-enter card-enter-4"
+                style={{ background: "var(--coral)" }}
+              >
+                <span>{committing ? "Starting\u2026" : "Start a group buy"}</span>
+                <span className="text-[12px] font-medium opacity-80">{"\u20A6"}1,000 commitment</span>
+              </button>
+            );
+          }
+          if (!activeBuy.myCommitment) {
+            // Active buy, user hasn't committed → Commit
+            return (
+              <button
+                type="button"
+                onClick={() => handleCommitToGroupBuy(activeBuy.id)}
+                disabled={committing}
+                className="w-full h-[50px] rounded-[12px] flex items-center justify-between px-5 text-[15px] font-bold text-white press-feedback disabled:opacity-50 mb-5 card-enter card-enter-4"
+                style={{ background: "var(--emerald)" }}
+              >
+                <span>{committing ? "Joining\u2026" : "Commit to this order"}</span>
+                <span className="text-[12px] font-medium opacity-80">{"\u20A6"}1,000</span>
+              </button>
+            );
+          }
+          // User has committed → Order now with discount
+          const discount = activeBuy.currentDiscount || 0;
+          return (
+            <button
+              type="button"
+              onClick={() => {
+                localStorage.setItem("chopdrop-active-group-buy", JSON.stringify({
+                  groupOrderId: activeBuy.id,
+                  inviteCode: activeBuy.inviteCode,
+                  discount,
+                  commitmentPaid: true,
+                  deliveryAddress: activeBuy.deliveryAddress,
+                }));
+                router.push("/home");
+              }}
+              className="w-full h-[50px] rounded-[12px] flex items-center justify-between px-5 text-[15px] font-bold text-white press-feedback mb-5 card-enter card-enter-4"
+              style={{ background: "var(--coral)" }}
+            >
+              <span>Order now{discount > 0 ? ` \u2014 ${discount}% off` : ""}</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+            </button>
+          );
+        })()}
 
         {commitError && (
           <div className="mb-5 p-3 rounded-[12px] flex items-center gap-2" style={{ background: "var(--coral-soft)" }}>

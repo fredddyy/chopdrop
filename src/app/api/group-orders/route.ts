@@ -69,7 +69,7 @@ export async function GET(request: NextRequest) {
       include: {
         restaurant: { select: { name: true, imageUrl: true, groupTiers: true } },
         coordinator: { select: { firstName: true } },
-        members: { select: { id: true, paymentStatus: true, commitmentPaid: true } },
+        members: { select: { id: true, userId: true, paymentStatus: true, commitmentPaid: true } },
       },
       orderBy: { createdAt: "desc" },
     });
@@ -78,6 +78,7 @@ export async function GET(request: NextRequest) {
       const paidCount = o.members.filter((m) => m.commitmentPaid).length;
       const tiers = parseGroupTiers(o.restaurant?.groupTiers ?? "[]");
       const { discount } = getGroupDiscount(tiers, paidCount);
+      const myMember = user ? o.members.find((m) => m.userId === user.id) : null;
       return {
         id: o.id,
         restaurantName: o.restaurant?.name ?? "Any store",
@@ -91,6 +92,8 @@ export async function GET(request: NextRequest) {
         deliveryAddress: o.deliveryAddress,
         deliveryFee: o.deliveryFee,
         inviteCode: o.inviteCode,
+        myCommitment: myMember?.commitmentPaid ?? false,
+        myPaymentStatus: myMember?.paymentStatus ?? null,
       };
     });
 

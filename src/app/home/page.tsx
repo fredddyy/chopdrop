@@ -295,6 +295,9 @@ export default function HomePage() {
   return (
     <main className="flex-1 max-w-[428px] mx-auto w-full pb-24" style={{ background: "var(--bg)" }}>
 
+      {/* ── Group buy discount banner ── */}
+      <GroupBuyBanner />
+
       {/* ── Header ── */}
       <header className="px-5 pt-3 pb-2">
         {/* Top row — avatar + greeting + cart */}
@@ -975,5 +978,37 @@ export default function HomePage() {
 
       <BottomNav />
     </main>
+  );
+}
+
+function GroupBuyBanner() {
+  const [ctx, setCtx] = useState<{ discount: number; inviteCode: string } | null>(null);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("chopdrop-active-group-buy");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed.commitmentPaid) setCtx(parsed);
+      }
+    } catch {}
+  }, []);
+  if (!ctx) return null;
+  return (
+    <div className="mx-5 mt-2 mb-1 p-3 rounded-[12px] flex items-center justify-between" style={{ background: "var(--emerald-soft)", border: "1px solid var(--emerald)" }}>
+      <div className="flex items-center gap-2 min-w-0">
+        <div className="pool-dot shrink-0" />
+        <p className="text-[12px] font-bold truncate" style={{ color: "var(--emerald)" }}>
+          Group buy active{ctx.discount > 0 ? ` \u2014 ${ctx.discount}% off everything` : ""}
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={() => { localStorage.removeItem("chopdrop-active-group-buy"); setCtx(null); }}
+        className="text-[10px] font-bold shrink-0 ml-2 press-feedback"
+        style={{ color: "var(--text-muted)" }}
+      >
+        Exit
+      </button>
+    </div>
   );
 }
