@@ -111,48 +111,56 @@ export default function GangDetailPage() {
     <main className="flex-1 max-w-[428px] mx-auto w-full min-h-screen pb-28" style={{ background: "var(--bg)" }}>
       <div className="px-5 pt-4">
 
-        {/* ── Back + Header ── */}
+        {/* ── Header — back, emoji, name, actions ── */}
         <div className="flex items-center gap-3 mb-5 card-enter card-enter-1">
-          <button type="button" onClick={() => router.push("/group/create")} aria-label="Back" className="w-10 h-10 rounded-full flex items-center justify-center press-feedback shrink-0" style={{ background: "var(--sand)" }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text)" strokeWidth="2.5" strokeLinecap="round"><path d="m15 18-6-6 6-6" /></svg>
+          <button type="button" onClick={() => router.push("/group/create")} aria-label="Back" className="w-[36px] h-[36px] rounded-full flex items-center justify-center press-feedback shrink-0" style={{ background: "var(--sand)" }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text)" strokeWidth="2.5" strokeLinecap="round"><path d="m15 18-6-6 6-6" /></svg>
           </button>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span className="text-[28px]">{gang.emoji || "\uD83D\uDC65"}</span>
-              <h1 className="text-[22px] font-extrabold truncate" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>
-                {gang.name}
-              </h1>
-            </div>
-            <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-              {gang.members.length} {gang.members.length === 1 ? "member" : "members"}{gang.campus ? ` \u00B7 ${gang.campus}` : ""}
-            </p>
+          {/* Emoji avatar */}
+          <div className="w-[48px] h-[48px] rounded-full flex items-center justify-center shrink-0" style={{ background: "var(--sand)", border: "2px solid var(--border)" }}>
+            <span className="text-[24px]">{gang.emoji || "\uD83D\uDC65"}</span>
           </div>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-[20px] font-extrabold truncate leading-tight" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>
+              {gang.name}
+            </h1>
+            <div className="flex items-center gap-2 mt-0.5">
+              <span className="text-[10px] font-extrabold uppercase tracking-[0.1em] px-2 py-0.5 rounded-full" style={{ background: "var(--sand)", color: "var(--text-muted)" }}>
+                {gang.members.length} {gang.members.length === 1 ? "member" : "members"}
+              </span>
+              {gang.campus && <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>{gang.campus}</span>}
+            </div>
+          </div>
+          {/* Share button */}
+          <button
+            type="button"
+            onClick={() => { navigator.clipboard.writeText(gang.inviteCode); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
+            aria-label="Share invite code"
+            className="w-[36px] h-[36px] rounded-full flex items-center justify-center press-feedback shrink-0"
+            style={{ background: "var(--sand)" }}
+          >
+            {copied ? (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--emerald)" strokeWidth="2.5" strokeLinecap="round"><path d="m5 12 4 4L19 6" /></svg>
+            ) : (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" strokeWidth="2" strokeLinecap="round"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13" /></svg>
+            )}
+          </button>
         </div>
 
-        {/* ── Invite code card ── */}
-        <div className="rounded-[16px] p-4 mb-5 card-enter card-enter-2" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-[10px] font-extrabold uppercase tracking-[0.12em] mb-0.5" style={{ color: "var(--text-muted)" }}>Invite code</p>
-              <p className="text-[18px] font-extrabold tracking-[0.08em]" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>
-                {gang.inviteCode}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => { navigator.clipboard.writeText(gang.inviteCode); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
-              className="h-[36px] px-4 rounded-[10px] text-[12px] font-bold press-feedback"
-              style={{ background: "var(--sand)", color: "var(--text)" }}
-            >
-              {copied ? "Copied!" : "Copy"}
-            </button>
+        {/* ── Invite code — compact inline ── */}
+        <div className="flex items-center gap-3 mb-5 card-enter card-enter-2 p-3 rounded-[12px]" style={{ background: "var(--sand)" }}>
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.1em]" style={{ color: "var(--text-muted)" }}>Invite code</p>
+            <p className="text-[15px] font-extrabold tracking-[0.06em]" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>{gang.inviteCode}</p>
           </div>
-          {gang.whatsappLink && (
-            <a href={gang.whatsappLink} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 mt-2 text-[12px] font-bold press-feedback" style={{ color: "#25D366" }}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="#25D366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" /></svg>
-              WhatsApp group
-            </a>
-          )}
+          <button
+            type="button"
+            onClick={() => { navigator.clipboard.writeText(gang.inviteCode); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
+            className="h-[32px] px-3.5 rounded-[8px] text-[11px] font-bold press-feedback shrink-0"
+            style={{ background: "var(--card)", color: "var(--text)", border: "1px solid var(--border)" }}
+          >
+            {copied ? "Copied!" : "Copy"}
+          </button>
         </div>
 
         {/* ── Active group buys ── */}
@@ -196,52 +204,104 @@ export default function GangDetailPage() {
           </div>
         )}
 
-        {/* ── Tier tracker — 10 avatar slots with milestone discounts ── */}
-        <div className="rounded-[16px] p-4 mb-5 card-enter card-enter-3" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
-          <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] mb-3" style={{ color: "var(--text-muted)" }}>
-            {activeBuys.length > 0 ? "Group buy progress" : "Start a group buy to unlock discounts"}
-          </p>
-          {/* 10 avatar circles */}
-          <div className="flex items-end justify-between">
-            {Array.from({ length: 10 }).map((_, idx) => {
-              const slot = idx + 1;
-              const isMilestone = slot === 3 || slot === 5 || slot === 10;
-              const discount = slot === 3 ? "30%" : slot === 5 ? "40%" : slot === 10 ? "50%" : null;
-              // Determine fill state based on active buy commitments
-              const commitments = activeBuys.length > 0 ? activeBuys[0].paidMemberCount : 0;
-              const isFilled = slot <= commitments;
-              return (
-                <div key={idx} className="flex flex-col items-center" style={{ width: "32px" }}>
-                  <div
-                    className="w-[28px] h-[28px] rounded-full flex items-center justify-center text-[11px] font-bold"
-                    style={{
-                      background: isFilled
-                        ? slot <= 3 ? "#D4A24E" : slot <= 5 ? "var(--coral)" : "var(--emerald)"
-                        : "var(--sand)",
-                      color: isFilled ? "white" : "var(--text-muted)",
-                      border: isMilestone && !isFilled ? "1.5px dashed var(--border)" : "none",
-                      transition: "background 300ms ease-out",
-                    }}
-                  >
-                    {isFilled ? (
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round"><path d="m5 12 4 4L19 6" /></svg>
-                    ) : (
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
-                    )}
+        {/* ── Discount Unlock Tracker ── */}
+        {(() => {
+          const commitments = activeBuys.length > 0 ? activeBuys[0].paidMemberCount : gang.members.length;
+          const nextTier = commitments < 3 ? { min: 3, discount: 30 } : commitments < 5 ? { min: 5, discount: 40 } : commitments < 10 ? { min: 10, discount: 50 } : null;
+          const needed = nextTier ? nextTier.min - commitments : 0;
+          const progress = Math.min(100, (commitments / 10) * 100);
+
+          return (
+            <div className="rounded-[16px] overflow-hidden mb-5 card-enter card-enter-3" style={{ background: "linear-gradient(135deg, #FEF2F0 0%, #FEF9EF 50%, #F0FDF4 100%)", border: "1px solid var(--border)" }}>
+              {/* Title bar */}
+              <div className="px-4 py-2.5" style={{ background: "var(--coral)" }}>
+                <p className="text-[10px] font-extrabold uppercase tracking-[0.15em] text-center" style={{ color: "white" }}>
+                  Discount Unlock Tracker
+                </p>
+              </div>
+
+              <div className="px-4 pt-4 pb-5">
+                {/* Progress track with milestone markers */}
+                <div className="relative mb-2" style={{ height: "56px" }}>
+                  {/* Track line */}
+                  <div className="absolute left-0 right-0 top-[18px] h-[4px] rounded-full" style={{ background: "var(--border)" }}>
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${progress}%`,
+                        background: commitments >= 10 ? "var(--emerald)" : commitments >= 5 ? "var(--coral)" : commitments >= 3 ? "#D4A24E" : "var(--coral)",
+                        transition: "width 600ms cubic-bezier(0.16, 1, 0.3, 1)",
+                      }}
+                    />
                   </div>
-                  {isMilestone && (
-                    <span
-                      className="text-[10px] font-extrabold mt-1 tabular-nums"
-                      style={{ color: isFilled ? (slot <= 3 ? "#D4A24E" : slot <= 5 ? "var(--coral)" : "var(--emerald)") : "var(--text-muted)" }}
-                    >
-                      {discount}
-                    </span>
+
+                  {/* Current position dot */}
+                  <div
+                    className="absolute top-[12px] w-[16px] h-[16px] rounded-full"
+                    style={{
+                      left: `calc(${progress}% - 8px)`,
+                      background: commitments >= 10 ? "var(--emerald)" : commitments >= 5 ? "var(--coral)" : commitments >= 3 ? "#D4A24E" : "var(--coral)",
+                      border: "3px solid white",
+                      transition: "left 600ms cubic-bezier(0.16, 1, 0.3, 1)",
+                    }}
+                  />
+
+                  {/* Milestone markers at 30%, 50%, 100% of track */}
+                  {[
+                    { pos: 30, min: 3, discount: 30, color: "#D4A24E", softBg: "#FEF9EF" },
+                    { pos: 50, min: 5, discount: 40, color: "var(--coral)", softBg: "var(--coral-soft)" },
+                    { pos: 100, min: 10, discount: 50, color: "var(--emerald)", softBg: "var(--emerald-soft)" },
+                  ].map((m) => {
+                    const unlocked = commitments >= m.min;
+                    return (
+                      <div key={m.min} className="absolute flex flex-col items-center" style={{ left: `calc(${m.pos}% - 18px)`, top: 0, width: "36px" }}>
+                        {/* Milestone icon */}
+                        <div
+                          className="w-[36px] h-[36px] rounded-full flex items-center justify-center"
+                          style={{
+                            background: unlocked ? m.color : m.softBg,
+                            border: unlocked ? "none" : `1.5px solid ${m.color}`,
+                          }}
+                        >
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={unlocked ? "white" : m.color} strokeWidth="1.8" strokeLinecap="round">
+                            <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
+                          </svg>
+                        </div>
+                        {/* Discount label */}
+                        <span className="text-[10px] font-extrabold mt-0.5 tabular-nums whitespace-nowrap" style={{ color: unlocked ? m.color : "var(--text-muted)" }}>
+                          {m.discount}% off
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Position numbers */}
+                <div className="flex items-center justify-between mt-1 px-0.5">
+                  <span className="text-[11px] font-bold tabular-nums" style={{ color: "var(--text-secondary)" }}>{commitments}/{10}</span>
+                  <span className="text-[11px] font-medium tabular-nums" style={{ color: "var(--text-muted)" }}>3</span>
+                  <span className="text-[11px] font-medium tabular-nums" style={{ color: "var(--text-muted)" }}>5</span>
+                  <span className="text-[11px] font-medium tabular-nums" style={{ color: "var(--text-muted)" }}>10</span>
+                </div>
+
+                {/* CTA text */}
+                <div className="mt-4 text-center">
+                  <p className="text-[14px] font-extrabold" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>
+                    {activeBuys.length > 0
+                      ? (commitments >= 10 ? "Maximum discount unlocked!" : `${needed} more to unlock ${nextTier?.discount}% off`)
+                      : "Start a group buy to unlock discounts"
+                    }
+                  </p>
+                  {nextTier && (
+                    <p className="text-[12px] mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                      Invite {needed} more {needed === 1 ? "friend" : "friends"} to unlock <strong>{nextTier.discount}% off</strong>!
+                    </p>
                   )}
                 </div>
-              );
-            })}
-          </div>
-        </div>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* ── Members ── */}
         <div className="mb-5 card-enter card-enter-4">
