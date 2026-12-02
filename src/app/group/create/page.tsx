@@ -350,26 +350,41 @@ function GroupHubInner() {
         )}
 
         {/* ═══════════════════════════════════
-           Your groups list
+           Your groups — sorted: active buys first
            ═══════════════════════════════════ */}
         {gangs.length > 0 && (
           <div className="flex flex-col gap-3 mb-6">
-            {gangs.map((gang, i) => {
+            {[...gangs]
+              .sort((a, b) => {
+                const aActive = (gangBuys[a.id] || []).length;
+                const bActive = (gangBuys[b.id] || []).length;
+                return bActive - aActive; // active groups float to top
+              })
+              .map((gang, i) => {
               const activeBuys = gangBuys[gang.id] || [];
+              const hasActive = activeBuys.length > 0;
               return (
                 <Link
                   key={gang.id}
                   href={`/group/gang/${gang.id}`}
                   className={`rounded-[16px] overflow-hidden press-feedback block card-enter card-enter-${Math.min(i + 3, 8)}`}
-                  style={{ background: "var(--card)", border: "1px solid var(--border)" }}
+                  style={{
+                    background: "var(--card)",
+                    border: hasActive ? "1px solid var(--emerald)" : "1px solid var(--border)",
+                  }}
                 >
-                  <div className="p-4">
-                    {/* Gang header */}
-                    <div className="flex items-start justify-between mb-1">
+                  {/* Emerald accent strip for live groups */}
+                  {hasActive && (
+                    <div className="h-[3px]" style={{ background: "var(--emerald)" }} />
+                  )}
+
+                  <div className={hasActive ? "p-4 pt-3" : "p-4"}>
+                    {/* Identity row */}
+                    <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        <span className="text-[24px] shrink-0">{gang.emoji || "\uD83D\uDC65"}</span>
+                        <span className="text-[22px] shrink-0">{gang.emoji || "\uD83D\uDC65"}</span>
                         <div className="min-w-0">
-                          <p className="text-[16px] font-extrabold truncate" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>
+                          <p className="text-[15px] font-extrabold truncate" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>
                             {gang.name}
                           </p>
                           <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
@@ -377,16 +392,16 @@ function GroupHubInner() {
                           </p>
                         </div>
                       </div>
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2" strokeLinecap="round" className="shrink-0 mt-1"><path d="m9 18 6-6-6-6" /></svg>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2" strokeLinecap="round" className="shrink-0"><path d="m9 18 6-6-6-6" /></svg>
                     </div>
 
-                    {/* Active group buy badge */}
-                    {activeBuys.length > 0 && (
+                    {/* Status block — the star of each card */}
+                    {hasActive ? (
                       <div className="mt-3 flex flex-col gap-2">
                         {activeBuys.map((buy) => (
                           <div
                             key={buy.id}
-                            className="flex items-center gap-3 p-2.5 rounded-[12px]"
+                            className="flex items-center gap-3 p-2.5 rounded-[10px]"
                             style={{ background: "var(--emerald-soft)" }}
                           >
                             <div className="pool-dot shrink-0" />
@@ -395,21 +410,18 @@ function GroupHubInner() {
                                 {buy.restaurantName}
                               </p>
                               <p className="text-[11px]" style={{ color: "var(--emerald)" }}>
-                                {buy.currentDiscount > 0 ? `${buy.currentDiscount}% off` : "Filling up"} &middot; {buy.memberCount} {buy.memberCount === 1 ? "order" : "orders"} &middot; {timeLeft(buy.deadline)}
+                                {buy.paidMemberCount} {buy.paidMemberCount === 1 ? "commitment" : "commitments"} &middot; {buy.currentDiscount > 0 ? `${buy.currentDiscount}% off` : "filling up"} &middot; {timeLeft(buy.deadline)}
                               </p>
                             </div>
-                            <span className="text-[12px] font-extrabold shrink-0 tabular-nums" style={{ color: "var(--emerald)" }}>
+                            <span className="text-[14px] font-extrabold shrink-0 tabular-nums" style={{ color: "var(--emerald)" }}>
                               {buy.currentDiscount > 0 ? `-${buy.currentDiscount}%` : ""}
                             </span>
                           </div>
                         ))}
                       </div>
-                    )}
-
-                    {/* No active buys — subtle prompt */}
-                    {activeBuys.length === 0 && (
-                      <p className="text-[11px] mt-2" style={{ color: "var(--text-muted)" }}>
-                        No active group buy
+                    ) : (
+                      <p className="text-[11px] mt-1.5" style={{ color: "var(--text-muted)" }}>
+                        No orders right now
                       </p>
                     )}
                   </div>
