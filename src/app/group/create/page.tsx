@@ -91,6 +91,10 @@ function GroupHubInner() {
   const [createError, setCreateError] = useState("");
   const sheetRef = useRef<HTMLDivElement>(null);
 
+  // Celebration state
+  const [celebration, setCelebration] = useState<{ inviteCode: string; storeName: string; deadline: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+
   // Fetch user's groups
   useEffect(() => {
     async function loadGroups() {
@@ -138,6 +142,7 @@ function GroupHubInner() {
   // Create group order
   async function handleCreateGroup() {
     if (!selectedStoreId) { setCreateError("Pick a store first"); return; }
+    if (creating) return; // prevent double-tap
     setCreating(true);
     setCreateError("");
     try {
@@ -148,7 +153,13 @@ function GroupHubInner() {
       });
       const data = await res.json();
       if (data.success) {
-        router.push(`/group/${data.data.inviteCode}`);
+        const storeName = stores.find(s => s.id === selectedStoreId)?.name || "your store";
+        setSheetOpen(false);
+        setCelebration({
+          inviteCode: data.data.inviteCode,
+          storeName,
+          deadline: data.data.deadline || "",
+        });
       } else {
         setCreateError(data.error || "Something went wrong");
       }
@@ -157,6 +168,11 @@ function GroupHubInner() {
     }
     setCreating(false);
   }
+
+  const shareUrl = celebration ? `${typeof window !== "undefined" ? window.location.origin : ""}/group/${celebration.inviteCode}` : "";
+  const whatsappText = celebration
+    ? `Join my group order from ${celebration.storeName} on ChopDrop! More people = bigger discount (up to 50% off). ${shareUrl}`
+    : "";
 
   // Separate active vs past groups
   const activeGroups = groups.filter((g) => g.status === "OPEN" && new Date(g.deadline) > new Date());
@@ -181,7 +197,7 @@ function GroupHubInner() {
             Group Orders
           </h1>
           <p className="text-[13px] mt-1" style={{ color: "var(--text-secondary)" }}>
-            Order together, save together. Up to 50% off.
+            Rally your people. The more that order, the less everyone pays.
           </p>
         </div>
 
@@ -194,13 +210,13 @@ function GroupHubInner() {
             <div className="rounded-[16px] p-5 mb-5 card-enter card-enter-2" style={{ background: "var(--coral)", position: "relative", overflow: "hidden" }}>
               <div style={{ position: "relative", zIndex: 1 }}>
                 <p className="text-[10px] font-extrabold uppercase tracking-[0.15em] mb-1" style={{ color: "rgba(255,255,255,0.7)" }}>
-                  Start saving
+                  Lunch run
                 </p>
                 <h2 className="text-[20px] font-extrabold text-white leading-tight" style={{ fontFamily: "'Bricolage Grotesque', sans-serif" }}>
-                  Create a group order
+                  Chop cheaper together
                 </h2>
                 <p className="text-[13px] mt-1.5 mb-4" style={{ color: "rgba(255,255,255,0.85)" }}>
-                  Pick a store, invite friends or colleagues, and everyone gets a discount the more people that join.
+                  Pick a store, drop the link in your office WhatsApp, and watch the price fall as people join. Your ₦2,000 lunch? Could be ₦1,000.
                 </p>
                 <button
                   type="button"
@@ -222,16 +238,19 @@ function GroupHubInner() {
             {/* How it works — tier ladder */}
             <div className="mb-6 card-enter card-enter-3">
               <h3 className="text-[11px] font-extrabold uppercase tracking-[0.15em] mb-3" style={{ color: "var(--text-muted)" }}>
-                How it works
+                The more people, the less you pay
               </h3>
               <div className="flex flex-col gap-3">
-                {GROUP_TIERS.map((tier, i) => (
+                {[
+                  { ...GROUP_TIERS[0], label: "Your lunch table", desc: "Get 3 people from your floor" },
+                  { ...GROUP_TIERS[1], label: "Your department", desc: "Rally 5 colleagues" },
+                  { ...GROUP_TIERS[2], label: "The whole office", desc: "10 people, maximum savings" },
+                ].map((tier, i) => (
                   <div
                     key={tier.min}
                     className="flex items-center gap-3 rounded-[14px] p-3.5"
                     style={{ background: "var(--card)", border: "1px solid var(--border)" }}
                   >
-                    {/* Step number */}
                     <div
                       className="w-[36px] h-[36px] rounded-full flex items-center justify-center shrink-0 text-[14px] font-extrabold"
                       style={{
@@ -243,13 +262,12 @@ function GroupHubInner() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-[14px] font-bold" style={{ color: "var(--text)" }}>
-                        {tier.discount}% off everything
+                        {tier.label} &mdash; {tier.discount}% off
                       </p>
                       <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                        {tier.min}+ people &middot; Creator earns {formatNaira(tier.cashback)}
+                        {tier.desc} &middot; You earn {formatNaira(tier.cashback)} for organizing
                       </p>
                     </div>
-                    {/* Discount badge */}
                     <span
                       className="text-[13px] font-extrabold tabular-nums shrink-0"
                       style={{ color: "var(--emerald)" }}
@@ -261,32 +279,6 @@ function GroupHubInner() {
               </div>
             </div>
 
-            {/* Steps */}
-            <div className="mb-6 card-enter card-enter-4">
-              <h3 className="text-[11px] font-extrabold uppercase tracking-[0.15em] mb-3" style={{ color: "var(--text-muted)" }}>
-                3 simple steps
-              </h3>
-              <div className="flex flex-col gap-2.5">
-                {[
-                  { step: "1", title: "Pick a store", desc: "Choose any restaurant or vendor" },
-                  { step: "2", title: "Share the link", desc: "Send to colleagues via WhatsApp" },
-                  { step: "3", title: "Everyone orders & saves", desc: "More people = bigger discount" },
-                ].map((s) => (
-                  <div key={s.step} className="flex items-start gap-3">
-                    <div
-                      className="w-[28px] h-[28px] rounded-full flex items-center justify-center shrink-0 text-[12px] font-extrabold mt-0.5"
-                      style={{ background: "var(--sand)", color: "var(--text-secondary)" }}
-                    >
-                      {s.step}
-                    </div>
-                    <div>
-                      <p className="text-[14px] font-bold" style={{ color: "var(--text)" }}>{s.title}</p>
-                      <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>{s.desc}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
           </>
         )}
 
@@ -420,7 +412,7 @@ function GroupHubInner() {
            ═══════════════════════════════════ */}
         <div className={`mb-6 card-enter card-enter-${activeGroups.length > 0 ? "5" : "5"}`}>
           <h3 className="text-[11px] font-extrabold uppercase tracking-[0.15em] mb-3" style={{ color: "var(--text-muted)" }}>
-            Popular stores
+            Stores near you
           </h3>
           {storesLoading ? (
             <div className="flex gap-2.5 overflow-hidden">
@@ -487,10 +479,10 @@ function GroupHubInner() {
               <div className="flex items-center justify-between mb-5">
                 <div>
                   <h2 className="text-[20px] font-extrabold" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>
-                    New group order
+                    Where we chopping?
                   </h2>
                   <p className="text-[12px] mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                    Pick a store to order from
+                    Pick a store, we handle the rest
                   </p>
                 </div>
                 <button
@@ -588,6 +580,67 @@ function GroupHubInner() {
                 <span>{creating ? "Creating\u2026" : "Create & share link"}</span>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ═══════════════════════════════════
+         Celebration overlay — after group creation
+         ═══════════════════════════════════ */}
+      {celebration && (
+        <div className="fixed inset-0 z-[70] flex items-end justify-center" style={{ background: "rgba(0,0,0,0.5)" }}>
+          <div className="w-full max-w-[428px] rounded-t-[20px] sheet-enter" style={{ background: "var(--bg)" }}>
+            <div className="px-5 pt-6 pb-8">
+              {/* Success icon */}
+              <div className="flex items-center justify-center w-[56px] h-[56px] rounded-full mx-auto mb-4 celebrate" style={{ background: "var(--emerald)" }}>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round"><path d="m5 12 4 4L19 6" /></svg>
+              </div>
+
+              <h2 className="text-[22px] font-extrabold text-center leading-tight" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>
+                Group order live!
+              </h2>
+              <p className="text-[13px] text-center mt-1.5 mb-5" style={{ color: "var(--text-secondary)" }}>
+                Share the link with your people &mdash; the price drops as they join.
+              </p>
+
+              {/* Invite link card */}
+              <div className="rounded-[14px] p-3.5 mb-4" style={{ background: "var(--sand)" }}>
+                <p className="text-[10px] font-extrabold uppercase tracking-[0.12em] mb-1" style={{ color: "var(--text-muted)" }}>Invite link</p>
+                <p className="text-[13px] font-bold break-all" style={{ color: "var(--text)" }}>{shareUrl}</p>
+              </div>
+
+              {/* WhatsApp share — primary action */}
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(whatsappText)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full h-[50px] rounded-[12px] flex items-center justify-center gap-2.5 text-[15px] font-bold text-white press-feedback mb-3"
+                style={{ background: "#25D366" }}
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" /></svg>
+                Drop in the group chat
+              </a>
+
+              {/* Copy link */}
+              <button
+                type="button"
+                onClick={() => { navigator.clipboard.writeText(shareUrl); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
+                className="w-full h-[50px] rounded-[12px] flex items-center justify-center gap-2 text-[15px] font-bold press-feedback mb-3"
+                style={{ background: "var(--card)", color: "var(--text)", border: "1px solid var(--border)" }}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" /></svg>
+                {copied ? "Copied!" : "Copy link"}
+              </button>
+
+              {/* Go to group */}
+              <Link
+                href={`/group/${celebration.inviteCode}`}
+                className="w-full h-[50px] rounded-[12px] flex items-center justify-center text-[15px] font-bold press-feedback"
+                style={{ background: "var(--coral)", color: "white" }}
+              >
+                Add your own items
+              </Link>
             </div>
           </div>
         </div>
