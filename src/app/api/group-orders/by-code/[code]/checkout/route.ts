@@ -28,7 +28,7 @@ export async function POST(
   const group = await prisma.groupOrder.findUnique({
     where: { inviteCode: code },
     include: {
-      members: { select: { id: true, userId: true, paymentStatus: true, subtotal: true, discountPct: true } },
+      members: { select: { id: true, userId: true, paymentStatus: true, commitmentPaid: true, subtotal: true, discountPct: true } },
       restaurant: { select: { name: true } },
     },
   });
@@ -111,7 +111,7 @@ export async function PATCH(
   const group = await prisma.groupOrder.findUnique({
     where: { inviteCode: code },
     include: {
-      members: { select: { id: true, userId: true, paymentStatus: true, subtotal: true, discountPct: true } },
+      members: { select: { id: true, userId: true, paymentStatus: true, commitmentPaid: true, subtotal: true, discountPct: true } },
     },
   });
 
