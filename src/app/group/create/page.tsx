@@ -90,7 +90,6 @@ function GroupHubInner() {
   const [gangs, setGangs] = useState<Gang[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [stats, setStats] = useState<GroupStats | null>(null);
 
   // Active group buys per gang: gangId -> ActiveGroupBuy[]
   const [gangBuys, setGangBuys] = useState<Record<string, ActiveGroupBuy[]>>({});
@@ -120,17 +119,12 @@ function GroupHubInner() {
   useEffect(() => {
     async function load() {
       try {
-        const [gangsRes, statsRes] = await Promise.all([
-          fetch("/api/gangs?mine=true"),
-          fetch("/api/group-orders/stats"),
-        ]);
-        const gangsData = await gangsRes.json();
-        const statsData = await statsRes.json();
-        if (gangsData.success) {
-          setGangs(gangsData.data || []);
+        const res = await fetch("/api/gangs?mine=true");
+        const data = await res.json();
+        if (data.success) {
+          setGangs(data.data || []);
           setIsAuthenticated(true);
         }
-        if (statsData.success) setStats(statsData.data);
       } catch {
         // not authenticated
       }
@@ -283,66 +277,22 @@ function GroupHubInner() {
           </p>
         </div>
 
-        {/* ── Savings card — only if user has group order history ── */}
-        {stats && stats.ordersCount > 0 && (
-          <div className="rounded-[16px] p-4 mb-5 card-enter card-enter-2" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
-            <div className="flex items-center gap-4">
-              {/* Total saved */}
-              <div className="flex-1 min-w-0">
-                <p className="text-[10px] font-extrabold uppercase tracking-[0.12em]" style={{ color: "var(--emerald)" }}>
-                  You&apos;ve saved
-                </p>
-                <p className="text-[22px] font-extrabold tabular-nums leading-tight" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>
-                  {formatNaira(stats.totalSaved)}
-                </p>
-              </div>
-              {/* Divider */}
-              <div className="w-[1px] h-[36px]" style={{ background: "var(--border)" }} />
-              {/* Stats grid */}
-              <div className="flex gap-4">
-                <div className="text-center">
-                  <p className="text-[18px] font-extrabold tabular-nums" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>
-                    {stats.ordersCount}
-                  </p>
-                  <p className="text-[10px] font-medium" style={{ color: "var(--text-muted)" }}>
-                    {stats.ordersCount === 1 ? "order" : "orders"}
-                  </p>
-                </div>
-                <div className="text-center">
-                  <p className="text-[18px] font-extrabold tabular-nums" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>
-                    {stats.groupsCreated}
-                  </p>
-                  <p className="text-[10px] font-medium" style={{ color: "var(--text-muted)" }}>
-                    created
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
         {/* ── Action buttons: Create + Join ── */}
-        <div className="flex gap-3 mb-6 card-enter card-enter-3">
+        <div className="flex gap-3 mb-6 card-enter card-enter-2">
           <button
             type="button"
-            onClick={() => {
-              if (!isAuthenticated) { router.push("/login"); return; }
-              setCreateSheetOpen(true);
-            }}
+            onClick={() => setCreateSheetOpen(true)}
             className="flex-1 h-[50px] rounded-[12px] flex items-center justify-center gap-2 text-[14px] font-bold press-feedback"
-            style={{ background: "var(--coral)", color: "white" }}
+            style={{ background: "var(--coral)", color: "white", position: "relative", zIndex: 1 }}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
             Create group
           </button>
           <button
             type="button"
-            onClick={() => {
-              if (!isAuthenticated) { router.push("/login"); return; }
-              setJoinSheetOpen(true);
-            }}
+            onClick={() => setJoinSheetOpen(true)}
             className="flex-1 h-[50px] rounded-[12px] flex items-center justify-center gap-2 text-[14px] font-bold press-feedback"
-            style={{ background: "var(--card)", color: "var(--text)", border: "1px solid var(--border)" }}
+            style={{ background: "var(--card)", color: "var(--text)", border: "1px solid var(--border)", position: "relative", zIndex: 1 }}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M19 8v6M22 11h-6" /></svg>
             Join group
