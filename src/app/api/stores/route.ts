@@ -99,7 +99,7 @@ export async function GET(request: NextRequest) {
   const groupOrders = await prisma.groupOrder.findMany({
     select: { id: true, restaurantId: true },
   });
-  for (const go of groupOrders) goToRestaurant.set(go.id, go.restaurantId);
+  for (const go of groupOrders) if (go.restaurantId) goToRestaurant.set(go.id, go.restaurantId);
   for (const gc of groupOrderCounts) {
     const rid = goToRestaurant.get(gc.groupOrderId);
     if (rid) restaurantOrderCounts.set(rid, (restaurantOrderCounts.get(rid) || 0) + gc._count);

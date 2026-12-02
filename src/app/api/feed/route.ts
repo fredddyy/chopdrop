@@ -129,6 +129,7 @@ export async function GET(request: Request) {
   });
   const recentActivity = new Map<string, { count: number; names: string[] }>();
   for (const go of recentGroupOrders) {
+    if (!go.restaurantId) continue;
     const existing = recentActivity.get(go.restaurantId) || { count: 0, names: [] };
     existing.count += go.members.length;
     for (const m of go.members) {

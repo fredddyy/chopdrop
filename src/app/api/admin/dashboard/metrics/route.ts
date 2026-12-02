@@ -256,6 +256,7 @@ export async function GET() {
   // Count group order members by restaurant (today)
   for (const m of todayGroupMembers) {
     const rid = m.groupOrder.restaurantId;
+    if (!rid) continue;
     const entry = restaurantMap.get(rid);
     if (entry) {
       entry.weekOrders += 1;
@@ -288,6 +289,7 @@ export async function GET() {
 
   // Count group orders per restaurant this week
   for (const go of weekGroupOrdersFull) {
+    if (!go.restaurantId) continue;
     const entry = restaurantMap.get(go.restaurantId);
     if (entry && go.members.length > 0) {
       entry.groupOrders += 1;
@@ -331,6 +333,7 @@ export async function GET() {
   }
   for (const m of weekGroupMembersFull) {
     const rid = m.groupOrder.restaurantId;
+    if (!rid) continue;
     const entry = restaurantMap.get(rid);
     if (entry) {
       entry.weekOrders += 1;
@@ -382,6 +385,7 @@ export async function GET() {
   }
   for (const m of prevWeekGroupFull) {
     const rid = m.groupOrder.restaurantId;
+    if (!rid) continue;
     prevWeekByRestaurant.set(rid, (prevWeekByRestaurant.get(rid) || 0) + 1);
   }
   for (const m of prevWeekPoolFull) {
