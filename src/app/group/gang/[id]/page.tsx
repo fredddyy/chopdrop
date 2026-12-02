@@ -241,50 +241,10 @@ function GangDetailInner() {
           </button>
         </div>
 
-        {/* ── Active group buys ── */}
-        {activeBuys.length > 0 && (
-          <div className="mb-5 card-enter card-enter-3">
-            <h3 className="text-[11px] font-extrabold uppercase tracking-[0.15em] mb-3" style={{ color: "var(--text-muted)" }}>
-              Active group buys
-            </h3>
-            <div className="flex flex-col gap-3">
-              {activeBuys.map((buy) => (
-                <Link
-                  key={buy.id}
-                  href={`/group/${buy.inviteCode}`}
-                  className="rounded-[14px] p-4 press-feedback block"
-                  style={{ background: "var(--emerald-soft)", border: "1px solid var(--emerald)" }}
-                >
-                  <div className="flex items-start justify-between mb-2">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[15px] font-extrabold truncate" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>
-                        {buy.restaurantName}
-                      </p>
-                      <p className="text-[11px]" style={{ color: "var(--emerald)" }}>
-                        Started by {buy.coordinatorName}
-                      </p>
-                    </div>
-                    <span className="text-[11px] font-bold shrink-0 px-2 py-1 rounded-full" style={{ background: "white", color: "var(--emerald)" }}>
-                      {timeLeft(buy.deadline)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[12px] font-medium" style={{ color: "var(--text-secondary)" }}>
-                      {buy.paidMemberCount} {buy.paidMemberCount === 1 ? "commitment" : "commitments"}
-                    </span>
-                    <span className="text-[14px] font-extrabold tabular-nums" style={{ color: "var(--emerald)" }}>
-                      {buy.currentDiscount > 0 ? `-${buy.currentDiscount}%` : "Filling up"}
-                    </span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* ── Discount Unlock Tracker ── */}
+        {/* ── Discount Unlock Tracker (single card — shows live status when active) ── */}
         {(() => {
-          const commitments = activeBuys.length > 0 ? activeBuys[0].paidMemberCount : 0;
+          const activeBuy = activeBuys.length > 0 ? activeBuys[0] : null;
+          const commitments = activeBuy ? activeBuy.paidMemberCount : 0;
           const nextTier = commitments < 3 ? { min: 3, discount: 30 } : commitments < 5 ? { min: 5, discount: 40 } : commitments < 10 ? { min: 10, discount: 50 } : null;
           const needed = nextTier ? nextTier.min - commitments : 0;
           const progress = Math.min(100, (commitments / 10) * 100);
@@ -297,11 +257,16 @@ function GangDetailInner() {
 
           return (
             <div className="rounded-[16px] overflow-hidden mb-5 card-enter card-enter-3" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
-              {/* Title bar */}
-              <div className="px-4 py-2.5" style={{ background: "var(--coral)" }}>
-                <p className="text-[10px] font-extrabold uppercase tracking-[0.15em] text-center" style={{ color: "white" }}>
-                  Discount Unlock Tracker
+              {/* Title bar — shows timer when active */}
+              <div className="px-4 py-2.5 flex items-center justify-between" style={{ background: activeBuy ? "var(--emerald)" : "var(--coral)" }}>
+                <p className="text-[10px] font-extrabold uppercase tracking-[0.15em]" style={{ color: "white" }}>
+                  {activeBuy ? "Group buy active" : "Discount Unlock Tracker"}
                 </p>
+                {activeBuy && (
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ background: "rgba(255,255,255,0.2)", color: "white" }}>
+                    {timeLeft(activeBuy.deadline)}
+                  </span>
+                )}
               </div>
 
               <div className="px-5 pt-5 pb-5">
