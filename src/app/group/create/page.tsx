@@ -34,6 +34,14 @@ interface ActiveGroupBuy {
   inviteCode: string;
 }
 
+interface GroupStats {
+  totalSaved: number;
+  totalSpent: number;
+  ordersCount: number;
+  groupsCreated: number;
+  totalCommitments: number;
+}
+
 function formatNaira(kobo: number): string {
   return "\u20A6" + (kobo / 100).toLocaleString();
 }
@@ -82,6 +90,7 @@ function GroupHubInner() {
   const [gangs, setGangs] = useState<Gang[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [stats, setStats] = useState<GroupStats | null>(null);
 
   // Active group buys per gang: gangId -> ActiveGroupBuy[]
   const [gangBuys, setGangBuys] = useState<Record<string, ActiveGroupBuy[]>>({});
@@ -107,16 +116,21 @@ function GroupHubInner() {
   const [celebration, setCelebration] = useState<{ name: string; inviteCode: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
-  // Load user's gangs
+  // Load user's gangs + stats
   useEffect(() => {
     async function load() {
       try {
-        const res = await fetch("/api/gangs?mine=true");
-        const data = await res.json();
-        if (data.success) {
-          setGangs(data.data || []);
+        const [gangsRes, statsRes] = await Promise.all([
+          fetch("/api/gangs?mine=true"),
+          fetch("/api/group-orders/stats"),
+        ]);
+        const gangsData = await gangsRes.json();
+        const statsData = await statsRes.json();
+        if (gangsData.success) {
+          setGangs(gangsData.data || []);
           setIsAuthenticated(true);
         }
+        if (statsData.success) setStats(statsData.data);
       } catch {
         // not authenticated
       }
@@ -269,8 +283,46 @@ function GroupHubInner() {
           </p>
         </div>
 
+        {/* ── Savings card — only if user has group order history ── */}
+        {stats && stats.ordersCount > 0 && (
+          <div className="rounded-[16px] p-4 mb-5 card-enter card-enter-2" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
+            <div className="flex items-center gap-4">
+              {/* Total saved */}
+              <div className="flex-1 min-w-0">
+                <p className="text-[10px] font-extrabold uppercase tracking-[0.12em]" style={{ color: "var(--emerald)" }}>
+                  You&apos;ve saved
+                </p>
+                <p className="text-[22px] font-extrabold tabular-nums leading-tight" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>
+                  {formatNaira(stats.totalSaved)}
+                </p>
+              </div>
+              {/* Divider */}
+              <div className="w-[1px] h-[36px]" style={{ background: "var(--border)" }} />
+              {/* Stats grid */}
+              <div className="flex gap-4">
+                <div className="text-center">
+                  <p className="text-[18px] font-extrabold tabular-nums" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>
+                    {stats.ordersCount}
+                  </p>
+                  <p className="text-[10px] font-medium" style={{ color: "var(--text-muted)" }}>
+                    {stats.ordersCount === 1 ? "order" : "orders"}
+                  </p>
+                </div>
+                <div className="text-center">
+                  <p className="text-[18px] font-extrabold tabular-nums" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>
+                    {stats.groupsCreated}
+                  </p>
+                  <p className="text-[10px] font-medium" style={{ color: "var(--text-muted)" }}>
+                    created
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* ── Action buttons: Create + Join ── */}
-        <div className="flex gap-3 mb-6 card-enter card-enter-2">
+        <div className="flex gap-3 mb-6 card-enter card-enter-3">
           <button
             type="button"
             onClick={() => {
@@ -301,7 +353,7 @@ function GroupHubInner() {
            Empty state — no groups yet
            ═══════════════════════════════════ */}
         {gangs.length === 0 && (
-          <div className="card-enter card-enter-3">
+          <div className="card-enter card-enter-4">
             {/* Explanation card */}
             <div className="rounded-[16px] p-5 mb-5" style={{ background: "var(--sand)" }}>
               <h3 className="text-[16px] font-extrabold mb-2" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>
