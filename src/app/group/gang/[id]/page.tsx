@@ -212,7 +212,7 @@ export default function GangDetailPage() {
           const progress = Math.min(100, (commitments / 10) * 100);
 
           return (
-            <div className="rounded-[16px] overflow-hidden mb-5 card-enter card-enter-3" style={{ background: "linear-gradient(135deg, #FEF2F0 0%, #FEF9EF 50%, #F0FDF4 100%)", border: "1px solid var(--border)" }}>
+            <div className="rounded-[16px] overflow-hidden mb-5 card-enter card-enter-3" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
               {/* Title bar */}
               <div className="px-4 py-2.5" style={{ background: "var(--coral)" }}>
                 <p className="text-[10px] font-extrabold uppercase tracking-[0.15em] text-center" style={{ color: "white" }}>
