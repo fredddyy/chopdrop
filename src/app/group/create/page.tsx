@@ -356,18 +356,12 @@ function GroupHubInner() {
           <div className="flex flex-col gap-3 mb-6">
             {gangs.map((gang, i) => {
               const activeBuys = gangBuys[gang.id] || [];
-              const firstBuyCode = activeBuys.length > 0 ? activeBuys[0].inviteCode : null;
               return (
-                <div
+                <Link
                   key={gang.id}
+                  href={`/group/gang/${gang.id}`}
                   className={`rounded-[16px] overflow-hidden press-feedback block card-enter card-enter-${Math.min(i + 3, 8)}`}
-                  style={{ background: "var(--card)", border: "1px solid var(--border)", cursor: "pointer" }}
-                  onClick={() => {
-                    if (firstBuyCode) {
-                      router.push(`/group/${firstBuyCode}`);
-                    }
-                    // No active buy — card is informational for now
-                  }}
+                  style={{ background: "var(--card)", border: "1px solid var(--border)" }}
                 >
                   <div className="p-4">
                     {/* Gang header */}
@@ -383,20 +377,16 @@ function GroupHubInner() {
                           </p>
                         </div>
                       </div>
-                      {firstBuyCode && (
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2" strokeLinecap="round" className="shrink-0 mt-1"><path d="m9 18 6-6-6-6" /></svg>
-                      )}
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2" strokeLinecap="round" className="shrink-0 mt-1"><path d="m9 18 6-6-6-6" /></svg>
                     </div>
 
                     {/* Active group buy badge */}
                     {activeBuys.length > 0 && (
                       <div className="mt-3 flex flex-col gap-2">
                         {activeBuys.map((buy) => (
-                          <Link
+                          <div
                             key={buy.id}
-                            href={`/group/${buy.inviteCode}`}
-                            onClick={(e) => e.stopPropagation()}
-                            className="flex items-center gap-3 p-2.5 rounded-[12px] press-feedback"
+                            className="flex items-center gap-3 p-2.5 rounded-[12px]"
                             style={{ background: "var(--emerald-soft)" }}
                           >
                             <div className="pool-dot shrink-0" />
@@ -411,7 +401,7 @@ function GroupHubInner() {
                             <span className="text-[12px] font-extrabold shrink-0 tabular-nums" style={{ color: "var(--emerald)" }}>
                               {buy.currentDiscount > 0 ? `-${buy.currentDiscount}%` : ""}
                             </span>
-                          </Link>
+                          </div>
                         ))}
                       </div>
                     )}
@@ -423,7 +413,7 @@ function GroupHubInner() {
                       </p>
                     )}
                   </div>
-                </div>
+                </Link>
               );
             })}
           </div>
