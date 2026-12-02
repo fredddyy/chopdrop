@@ -196,20 +196,52 @@ export default function GangDetailPage() {
           </div>
         )}
 
-        {/* ── Start a group buy CTA (when no active buys) ── */}
-        {activeBuys.length === 0 && (
-          <div className="rounded-[16px] p-5 mb-5 card-enter card-enter-3" style={{ background: "var(--coral-soft)", border: "1px solid var(--coral)" }}>
-            <p className="text-[14px] font-bold mb-1" style={{ color: "var(--text)" }}>
-              No active group buy
-            </p>
-            <p className="text-[12px] mb-3" style={{ color: "var(--text-secondary)" }}>
-              Pick a store and start one &mdash; everyone in {gang.name} can join and get up to 50% off.
-            </p>
-            <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-              {GROUP_TIERS.map((t) => `${t.min}+ = ${t.discount}%`).join(" \u00B7 ")}
-            </p>
+        {/* ── Tier tracker — 10 avatar slots with milestone discounts ── */}
+        <div className="rounded-[16px] p-4 mb-5 card-enter card-enter-3" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] mb-3" style={{ color: "var(--text-muted)" }}>
+            {activeBuys.length > 0 ? "Group buy progress" : "Start a group buy to unlock discounts"}
+          </p>
+          {/* 10 avatar circles */}
+          <div className="flex items-end justify-between">
+            {Array.from({ length: 10 }).map((_, idx) => {
+              const slot = idx + 1;
+              const isMilestone = slot === 3 || slot === 5 || slot === 10;
+              const discount = slot === 3 ? "30%" : slot === 5 ? "40%" : slot === 10 ? "50%" : null;
+              // Determine fill state based on active buy commitments
+              const commitments = activeBuys.length > 0 ? activeBuys[0].paidMemberCount : 0;
+              const isFilled = slot <= commitments;
+              return (
+                <div key={idx} className="flex flex-col items-center" style={{ width: "32px" }}>
+                  <div
+                    className="w-[28px] h-[28px] rounded-full flex items-center justify-center text-[11px] font-bold"
+                    style={{
+                      background: isFilled
+                        ? slot <= 3 ? "#D4A24E" : slot <= 5 ? "var(--coral)" : "var(--emerald)"
+                        : "var(--sand)",
+                      color: isFilled ? "white" : "var(--text-muted)",
+                      border: isMilestone && !isFilled ? "1.5px dashed var(--border)" : "none",
+                      transition: "background 300ms ease-out",
+                    }}
+                  >
+                    {isFilled ? (
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round"><path d="m5 12 4 4L19 6" /></svg>
+                    ) : (
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
+                    )}
+                  </div>
+                  {isMilestone && (
+                    <span
+                      className="text-[10px] font-extrabold mt-1 tabular-nums"
+                      style={{ color: isFilled ? (slot <= 3 ? "#D4A24E" : slot <= 5 ? "var(--coral)" : "var(--emerald)") : "var(--text-muted)" }}
+                    >
+                      {discount}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
           </div>
-        )}
+        </div>
 
         {/* ── Members ── */}
         <div className="mb-5 card-enter card-enter-4">
