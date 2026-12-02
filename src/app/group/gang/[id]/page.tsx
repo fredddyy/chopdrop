@@ -269,33 +269,50 @@ function GangDetailInner() {
                 )}
               </div>
 
-              <div className="px-5 pt-5 pb-5">
-                {/* Progress bar with dot milestones */}
-                <div className="relative" style={{ height: "16px" }}>
-                  {/* Track */}
-                  <div className="absolute left-0 right-0 top-[6px] h-[4px] rounded-full" style={{ background: "var(--border)" }}>
-                    <div className="h-full rounded-full" style={{ width: `${progress}%`, background: barColor, transition: "width 600ms cubic-bezier(0.16, 1, 0.3, 1)" }} />
-                  </div>
-                  {/* Current position dot */}
-                  <div className="absolute top-[2px] w-[12px] h-[12px] rounded-full" style={{ left: `calc(${progress}% - 6px)`, background: barColor, border: "2px solid white", transition: "left 600ms cubic-bezier(0.16, 1, 0.3, 1)" }} />
-                  {/* Milestone dots */}
-                  {milestones.map((m) => {
-                    const unlocked = commitments >= m.min;
+              <div className="px-4 pt-4 pb-5">
+                {/* Unified 10-column grid: track + avatars + labels all aligned */}
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(10, 1fr)", gap: "0", alignItems: "center" }}>
+                  {/* Row 1: Progress track segments with dots */}
+                  {Array.from({ length: 10 }).map((_, idx) => {
+                    const slot = idx + 1;
+                    const isFilled = slot <= commitments;
+                    const isMilestone = slot === 3 || slot === 5 || slot === 10;
+                    const dotColor = isFilled
+                      ? (slot <= 3 ? "#D4A24E" : slot <= 5 ? "var(--coral)" : "var(--emerald)")
+                      : "var(--border)";
                     return (
-                      <div key={m.min} className="absolute top-[3px] w-[10px] h-[10px] rounded-full" style={{ left: `calc(${m.pos}% - 5px)`, background: unlocked ? m.color : "var(--border)", transition: "background 300ms ease-out" }} />
+                      <div key={`track-${idx}`} className="flex items-center justify-center" style={{ height: "12px", position: "relative" }}>
+                        {/* Track line segment */}
+                        {idx > 0 && (
+                          <div className="absolute left-0 right-1/2 top-[4px] h-[3px]" style={{ background: slot <= commitments ? barColor : "var(--border)" }} />
+                        )}
+                        {idx < 9 && (
+                          <div className="absolute left-1/2 right-0 top-[4px] h-[3px]" style={{ background: slot < commitments ? barColor : "var(--border)" }} />
+                        )}
+                        {/* Dot */}
+                        <div
+                          className="rounded-full"
+                          style={{
+                            width: isMilestone ? "10px" : "6px",
+                            height: isMilestone ? "10px" : "6px",
+                            background: dotColor,
+                            position: "relative",
+                            zIndex: 1,
+                            transition: "background 300ms ease-out",
+                          }}
+                        />
+                      </div>
                     );
                   })}
-                </div>
 
-                {/* 10 avatar circles below the progress bar */}
-                <div className="flex justify-between mt-4">
+                  {/* Row 2: Avatar circles */}
                   {Array.from({ length: 10 }).map((_, idx) => {
                     const slot = idx + 1;
                     const isFilled = slot <= commitments;
                     const isMilestone = slot === 3 || slot === 5 || slot === 10;
                     const milestoneColor = slot === 3 ? "#D4A24E" : slot === 5 ? "var(--coral)" : slot === 10 ? "var(--emerald)" : "";
                     return (
-                      <div key={idx} className="flex flex-col items-center" style={{ width: "30px" }}>
+                      <div key={`avatar-${idx}`} className="flex justify-center" style={{ paddingTop: "6px" }}>
                         <div
                           className="w-[28px] h-[28px] rounded-full flex items-center justify-center"
                           style={{
@@ -308,33 +325,38 @@ function GangDetailInner() {
                             <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle cx="12" cy="7" r="4" />
                           </svg>
                         </div>
-                        {/* Discount label under milestone avatars */}
+                      </div>
+                    );
+                  })}
+
+                  {/* Row 3: Labels — discount % under milestones, position numbers */}
+                  {Array.from({ length: 10 }).map((_, idx) => {
+                    const slot = idx + 1;
+                    const isMilestone = slot === 3 || slot === 5 || slot === 10;
+                    const milestoneColor = slot === 3 ? "#D4A24E" : slot === 5 ? "var(--coral)" : slot === 10 ? "var(--emerald)" : "";
+                    const discount = slot === 3 ? "30%" : slot === 5 ? "40%" : slot === 10 ? "50%" : "";
+                    return (
+                      <div key={`label-${idx}`} className="flex flex-col items-center" style={{ paddingTop: "2px" }}>
                         {isMilestone ? (
-                          <span className="text-[9px] font-extrabold mt-1 tabular-nums" style={{ color: commitments >= slot ? milestoneColor : "var(--text-muted)" }}>
-                            {slot === 3 ? "30%" : slot === 5 ? "40%" : "50%"}
+                          <span className="text-[9px] font-extrabold tabular-nums" style={{ color: commitments >= slot ? milestoneColor : "var(--text-muted)" }}>
+                            {discount}
+                          </span>
+                        ) : slot === 1 ? (
+                          <span className="text-[9px] font-bold tabular-nums" style={{ color: "var(--text-secondary)" }}>
+                            {commitments}/10
                           </span>
                         ) : (
-                          <span className="text-[9px] mt-1" style={{ color: "transparent" }}>&nbsp;</span>
+                          <span className="text-[9px]" style={{ color: "transparent" }}>&nbsp;</span>
                         )}
                       </div>
                     );
                   })}
                 </div>
 
-                {/* Position label + milestone numbers */}
-                <div className="flex items-center justify-between mt-1">
-                  <span className="text-[11px] font-bold tabular-nums" style={{ color: "var(--text-secondary)" }}>{commitments}/10</span>
-                  <div className="flex gap-[52px]">
-                    <span className="text-[11px] tabular-nums" style={{ color: "var(--text-muted)" }}>3</span>
-                    <span className="text-[11px] tabular-nums" style={{ color: "var(--text-muted)" }}>5</span>
-                  </div>
-                  <span className="text-[11px] tabular-nums" style={{ color: "var(--text-muted)" }}>10</span>
-                </div>
-
                 {/* CTA */}
-                <div className="mt-4 text-center">
+                <div className="mt-5 text-center">
                   <p className="text-[14px] font-extrabold" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>
-                    {activeBuys.length > 0
+                    {activeBuy
                       ? (commitments >= 10 ? "Maximum discount unlocked!" : `${needed} more to unlock ${nextTier?.discount}% off`)
                       : "Start a group buy to unlock discounts"
                     }
