@@ -6,48 +6,48 @@ import { COMMITMENT_FEE, GROUP_WINDOW_MINS } from "@/lib/group-tiers";
 import { nanoid } from "nanoid";
 
 // POST /api/group-orders/commit
-// Two modes:
-//   { restaurantId, gangId } — Start a new group buy (creates GroupOrder + pays commitment)
-//   { groupOrderId }         — Join an existing group buy (pays commitment)
+// Mode 1: { gangId, deliveryAddress? } — Start a new group buy for the gang
+// Mode 2: { groupOrderId }             — Commit to an existing group buy
 export async function POST(request: NextRequest) {
   const user = await getUserFromCookie();
   if (!user) return NextResponse.json({ success: false, error: "Not authenticated" }, { status: 401 });
 
   const body = await request.json();
-  const { restaurantId, gangId, groupOrderId } = body;
+  const { gangId, groupOrderId, deliveryAddress } = body;
 
   const origin = request.headers.get("origin") || request.nextUrl.origin;
 
   // ═══ MODE 1: Start a new group buy ═══
-  if (restaurantId) {
-    const restaurant = await prisma.restaurant.findUnique({
-      where: { id: restaurantId },
-      select: { id: true, name: true },
+  if (gangId && !groupOrderId) {
+    // Verify gang exists and user is a member
+    const membership = await prisma.gangMember.findUnique({
+      where: { gangId_userId: { gangId, userId: user.id } },
+      include: { gang: { select: { id: true, name: true, deliveryAddress: true } } },
     });
-    if (!restaurant) return NextResponse.json({ success: false, error: "Restaurant not found" }, { status: 404 });
+    if (!membership) return NextResponse.json({ success: false, error: "You're not in this group" }, { status: 403 });
 
-    // Prevent duplicate active group buys for same restaurant in same gang
-    if (gangId) {
-      const existing = await prisma.groupOrder.findFirst({
-        where: { gangId, restaurantId, status: "OPEN", deadline: { gt: new Date() } },
-      });
-      if (existing) {
-        return NextResponse.json({ success: false, error: "There's already an active group buy at this restaurant" }, { status: 400 });
-      }
+    // Prevent duplicate active group buys in same gang
+    const existing = await prisma.groupOrder.findFirst({
+      where: { gangId, status: "OPEN", deadline: { gt: new Date() } },
+    });
+    if (existing) {
+      return NextResponse.json({ success: false, error: "There's already an active group buy in this group" }, { status: 400 });
     }
 
     const inviteCode = nanoid(6).toUpperCase();
     const deadline = new Date(Date.now() + GROUP_WINDOW_MINS * 60 * 1000);
     const commitRef = `commit_${inviteCode}_${user.id.slice(0, 6)}_${Date.now()}`;
 
-    // Create group order + member in a transaction
+    // Use provided address, or gang's saved address, or empty
+    const address = deliveryAddress || membership.gang.deliveryAddress || "";
+
     const result = await prisma.$transaction(async (tx) => {
       const groupOrder = await tx.groupOrder.create({
         data: {
-          restaurantId,
           coordinatorId: user.id,
-          gangId: gangId || null,
+          gangId,
           inviteCode,
+          deliveryAddress: address,
           deadline,
           minSize: 3,
           status: "OPEN",
@@ -65,10 +65,7 @@ export async function POST(request: NextRequest) {
       return groupOrder;
     });
 
-    // Initialize Paystack payment for commitment fee
-    const callbackUrl = gangId
-      ? `${origin}/group/gang/${gangId}?commitment_ref=${commitRef}`
-      : `${origin}/group/${result.inviteCode}?commitment_ref=${commitRef}`;
+    const callbackUrl = `${origin}/group/gang/${gangId}?commitment_ref=${commitRef}`;
 
     const paystack = await initializeTransaction({
       email: user.email,
@@ -88,7 +85,7 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  // ═══ MODE 2: Join an existing group buy ═══
+  // ═══ MODE 2: Commit to an existing group buy ═══
   if (groupOrderId) {
     const groupOrder = await prisma.groupOrder.findUnique({
       where: { id: groupOrderId },
@@ -143,5 +140,5 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  return NextResponse.json({ success: false, error: "Provide restaurantId (to start) or groupOrderId (to join)" }, { status: 400 });
+  return NextResponse.json({ success: false, error: "Provide gangId (to start) or groupOrderId (to join)" }, { status: 400 });
 }

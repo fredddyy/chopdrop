@@ -1,18 +1,10 @@
 "use client";
 
-import { Suspense, useState, useEffect, useRef, useCallback } from "react";
+import { Suspense, useState, useEffect, useCallback } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { BottomNav } from "@/components/bottom-nav";
-import { GROUP_TIERS, COMMITMENT_FEE } from "@/lib/group-tiers";
-
-interface Store {
-  id: string;
-  name: string;
-  imageUrl: string | null;
-  heroImage: string | null;
-  address: string | null;
-}
+import { GROUP_TIERS } from "@/lib/group-tiers";
 
 interface GangDetail {
   id: string;
@@ -72,14 +64,9 @@ function GangDetailInner() {
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
 
-  // Store picker + commitment flow
-  const [storePickerOpen, setStorePickerOpen] = useState(false);
-  const [stores, setStores] = useState<Store[]>([]);
-  const [storesLoading, setStoresLoading] = useState(false);
-  const [storeSearch, setStoreSearch] = useState("");
+  // Commitment flow
   const [committing, setCommitting] = useState(false);
   const [commitError, setCommitError] = useState("");
-  const storePickerRef = useRef<HTMLDivElement>(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -119,21 +106,8 @@ function GangDetailInner() {
     verify();
   }, [searchParams, groupBuys, loadData]);
 
-  // Load stores for picker
-  function openStorePicker() {
-    setStorePickerOpen(true);
-    if (stores.length === 0) {
-      setStoresLoading(true);
-      fetch("/api/stores?category=Food")
-        .then(r => r.json())
-        .then(d => { if (d.success) setStores(d.data || []); })
-        .catch(() => {})
-        .finally(() => setStoresLoading(false));
-    }
-  }
-
-  // Start a group buy at a store
-  async function handleStartGroupBuy(restaurantId: string) {
+  // Start a group buy (no restaurant needed — members order from anywhere)
+  async function handleStartGroupBuy() {
     if (committing) return;
     setCommitting(true);
     setCommitError("");
@@ -141,7 +115,7 @@ function GangDetailInner() {
       const res = await fetch("/api/group-orders/commit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ restaurantId, gangId }),
+        body: JSON.stringify({ gangId }),
       });
       const data = await res.json();
       if (data.success) {
@@ -178,17 +152,6 @@ function GangDetailInner() {
     setCommitting(false);
   }
 
-  // Close store picker on backdrop click
-  useEffect(() => {
-    if (!storePickerOpen) return;
-    function handleClick(e: MouseEvent) {
-      if (storePickerRef.current && !storePickerRef.current.contains(e.target as Node)) setStorePickerOpen(false);
-    }
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, [storePickerOpen]);
-
-  const filteredStores = stores.filter(s => !storeSearch || s.name.toLowerCase().includes(storeSearch.toLowerCase()));
 
   const activeBuys = groupBuys.filter((b) => b.status === "OPEN" && new Date(b.deadline) > new Date());
   const pastBuys = groupBuys.filter((b) => b.status !== "OPEN" || new Date(b.deadline) <= new Date());
@@ -426,7 +389,7 @@ function GangDetailInner() {
         {activeBuys.length === 0 ? (
           <button
             type="button"
-            onClick={openStorePicker}
+            onClick={handleStartGroupBuy}
             disabled={committing}
             className="w-full h-[50px] rounded-[12px] flex items-center justify-between px-5 text-[15px] font-bold text-white press-feedback disabled:opacity-50 mb-5 card-enter card-enter-4"
             style={{ background: "var(--coral)" }}
@@ -506,87 +469,6 @@ function GangDetailInner() {
         )}
 
       </div>
-
-      {/* ═══ Store Picker Sheet ═══ */}
-      {storePickerOpen && (
-        <div className="fixed inset-0 z-[60]" style={{ background: "rgba(0,0,0,0.4)" }}>
-          <div
-            ref={storePickerRef}
-            className="absolute bottom-0 left-0 right-0 max-w-[428px] mx-auto rounded-t-[20px] sheet-enter"
-            style={{ background: "var(--bg)", maxHeight: "80vh", overflowY: "auto" }}
-          >
-            <div className="flex justify-center pt-3 pb-2">
-              <div className="w-[36px] h-[4px] rounded-full" style={{ background: "var(--border)" }} />
-            </div>
-            <div className="px-5 pb-8">
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <h2 className="text-[18px] font-extrabold" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>
-                    Where we chopping?
-                  </h2>
-                  <p className="text-[12px]" style={{ color: "var(--text-secondary)" }}>
-                    Pick a store to start a group buy
-                  </p>
-                </div>
-                <button type="button" onClick={() => setStorePickerOpen(false)} className="w-[32px] h-[32px] rounded-full flex items-center justify-center press-feedback" style={{ background: "var(--sand)" }} aria-label="Close">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text)" strokeWidth="2.5" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-                </button>
-              </div>
-
-              {/* Search */}
-              <div className="relative mb-4">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2" strokeLinecap="round" className="absolute left-3.5 top-1/2 -translate-y-1/2"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
-                <input
-                  type="text"
-                  value={storeSearch}
-                  onChange={(e) => setStoreSearch(e.target.value)}
-                  placeholder="Search stores..."
-                  autoComplete="off"
-                  className="w-full h-[48px] rounded-[12px] pl-10 pr-4 text-[14px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--coral)]"
-                  style={{ background: "var(--card)", color: "var(--text)", border: "1px solid var(--border)" }}
-                />
-              </div>
-
-              {/* Store list */}
-              {storesLoading ? (
-                <div className="flex flex-col gap-2">
-                  {[0,1,2].map(i => <div key={i} className="h-[56px] rounded-[12px]" style={{ background: "var(--sand)", animation: "pulse 1.5s ease-in-out infinite", animationDelay: `${i*80}ms` }} />)}
-                </div>
-              ) : (
-                <div className="flex flex-col gap-1.5 max-h-[320px] overflow-y-auto">
-                  {filteredStores.slice(0, 15).map((store) => (
-                    <button
-                      key={store.id}
-                      type="button"
-                      onClick={() => { setStorePickerOpen(false); handleStartGroupBuy(store.id); }}
-                      disabled={committing}
-                      className="w-full text-left flex items-center gap-3 p-3 rounded-[12px] press-feedback"
-                      style={{ background: "var(--card)", border: "1px solid var(--border)" }}
-                    >
-                      <div className="w-[42px] h-[42px] rounded-[10px] shrink-0 overflow-hidden" style={{ background: "var(--sand)" }}>
-                        {(store.heroImage || store.imageUrl) ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={store.heroImage || store.imageUrl || ""} alt={store.name} className="w-full h-full object-cover" />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-[14px] font-bold" style={{ color: "var(--text-muted)", opacity: 0.3 }}>{store.name.charAt(0)}</div>
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[14px] font-bold truncate" style={{ color: "var(--text)" }}>{store.name}</p>
-                        {store.address && <p className="text-[11px] truncate" style={{ color: "var(--text-muted)" }}>{store.address}</p>}
-                      </div>
-                      <span className="text-[11px] font-bold shrink-0" style={{ color: "var(--coral)" }}>{"\u20A6"}1k</span>
-                    </button>
-                  ))}
-                  {filteredStores.length === 0 && !storesLoading && (
-                    <p className="text-center text-[13px] py-6" style={{ color: "var(--text-muted)" }}>No stores found</p>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
 
       <BottomNav />
     </main>
