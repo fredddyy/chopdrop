@@ -500,19 +500,35 @@ export default function CartPage() {
 
           {/* ═══ DELIVERY DETAILS ═══ */}
           <section className="rounded-[16px] p-4" data-delivery-section style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
-            <p className="text-[12px] font-bold mb-2" style={{ color: "var(--text-muted)" }}>Delivery</p>
-            <div>
-              <input type="text" value={deliveryAddress} onChange={(e) => setDeliveryAddress(e.target.value)} placeholder="Enter delivery address"
-                aria-label="Delivery address" autoComplete="street-address"
-                className="w-full h-[44px] px-3.5 rounded-[12px] text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--coral)]"
-                style={{ background: "var(--sand)", color: "var(--text)", border: "1px solid var(--border)" }} />
-              {deliveryFee === 0 && !deliveryPref && !deliveryAddress.trim() && (
-                <p className="text-[11px] mt-1.5" style={{ color: "var(--text-muted)" }}>Enter your address for a delivery quote</p>
-              )}
-              {deliveryFee > 0 && !isGroupMode && (
-                <p className="text-[11px] mt-1.5 font-bold" style={{ color: "var(--text)" }}>Delivery: {formatNaira(deliveryFee)}</p>
+            <div className="flex items-center justify-between mb-2.5">
+              <div className="flex items-center gap-1.5">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" strokeWidth="2" strokeLinecap="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
+                <p className="text-[12px] font-bold" style={{ color: "var(--text-secondary)" }}>Deliver to</p>
+              </div>
+              {groupBuyCtx && deliveryFee === 0 && (
+                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full" style={{ background: "var(--emerald-soft)", color: "var(--emerald)" }}>Free</span>
               )}
             </div>
+            <div className="relative">
+              <input type="text" value={deliveryAddress} onChange={(e) => setDeliveryAddress(e.target.value)} placeholder="Enter delivery address"
+                aria-label="Delivery address" autoComplete="street-address"
+                className="w-full h-[44px] pl-3.5 pr-10 rounded-[12px] text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--coral)]"
+                style={{ background: "var(--sand)", color: "var(--text)" }} />
+              {deliveryAddress && (
+                <button type="button" onClick={() => setDeliveryAddress("")} className="absolute right-3 top-1/2 -translate-y-1/2 press-feedback" aria-label="Clear address">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                </button>
+              )}
+            </div>
+            {deliveryFee === 0 && !deliveryPref && !deliveryAddress.trim() && (
+              <p className="text-[11px] mt-1.5" style={{ color: "var(--text-muted)" }}>Add your address for a delivery quote</p>
+            )}
+            {deliveryFee > 0 && !isGroupMode && (
+              <p className="text-[11px] mt-1.5 font-bold" style={{ color: "var(--text)" }}>Delivery fee: {formatNaira(deliveryFee)}</p>
+            )}
+            {groupBuyCtx && deliveryFee === 0 && deliveryAddress.trim() && (
+              <p className="text-[11px] mt-1.5" style={{ color: "var(--emerald)" }}>Free delivery to group address</p>
+            )}
           </section>
 
           {/* ═══ ORDER SUMMARY ═══ */}
