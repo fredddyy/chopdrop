@@ -381,59 +381,60 @@ export default function StorePage() {
         </div>
       </div>
 
-      {/* ═══ GROUP ORDER — single flat model ═══ */}
+      {/* ═══ GROUP ORDER — per-store tiers ═══ */}
       {store.groupDiscount > 0 && poolsLoaded && (() => {
-        const discount = store.groupDiscount;
-        const minPeople = 3;
-        const windowMins = 25;
+        const tiers = parseStoreTiers(store.groupTiers);
+        // Fallback to flat discount if no tiers set
+        const storeTiers = tiers.length > 0 ? tiers : [{ min: store.groupTarget || 3, discount: store.groupDiscount }];
+        const firstTier = storeTiers[0];
+        const bestTier = storeTiers[storeTiers.length - 1];
+        const windowMins = store.groupWindowMins || 25;
         const activePool = livePools.find(lp => lp.memberCount > 0);
         const members = activePool?.memberCount || 0;
         const hasPool = members > 0;
-        const showAvatars = hasPool ? Math.max(members + 2, 5) : 5;
-        const overflow = hasPool && members > 5 ? members - 5 : 0;
+        // Find current tier based on members
+        let currentDiscount = 0;
+        for (const t of storeTiers) { if (members >= t.min) currentDiscount = t.discount; }
         const storeCartItems = cart.items.filter(ci => ci.restaurantId === id || ci.restaurantName === store.name);
         const cartSubtotal = storeCartItems.reduce((s, ci) => s + ci.price * ci.quantity, 0);
-        const groupPrice = cartSubtotal > 0 ? Math.round(cartSubtotal * (1 - discount / 100)) : 0;
-        const AVATAR_BG = ["#E84C3D", "#F39C12", "#3498DB", "#1ABC9C", "#9B59B6"];
-        // Live countdown from pool deadline
+        const groupPrice = cartSubtotal > 0 ? Math.round(cartSubtotal * (1 - (hasPool ? currentDiscount : firstTier.discount) / 100)) : 0;
         const poolDeadline = activePool?.deadline ? new Date(activePool.deadline).getTime() : 0;
         return (
         <div className="px-5 mt-4">
-          {/* Header — outside card */}
+          {/* Header */}
           <div className="flex items-center justify-between mb-1.5">
             <div className="flex items-center gap-2">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text)" strokeWidth="2" strokeLinecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>
-              <span className="text-[13px] font-bold" style={{ color: "var(--text)" }}>Join others ordering &amp; save</span>
+              <span className="text-[13px] font-bold" style={{ color: "var(--text)" }}>Group discounts</span>
             </div>
             <button type="button" onClick={() => setHowItWorksOpen(!howItWorksOpen)} className="text-[10px] font-bold press-feedback" style={{ color: "var(--coral)" }}>How?</button>
           </div>
-          <p className="text-[11px] mb-2.5" style={{ color: "var(--text-muted)" }}>Minimum of {minPeople} people needed · {discount}% off · {windowMins}min window</p>
+
+          {/* Per-store tier ladder */}
+          <div className="flex gap-2 mb-2.5 overflow-x-auto hide-scrollbar">
+            {storeTiers.map((tier, i) => {
+              const unlocked = members >= tier.min;
+              return (
+                <div key={i} className="shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-bold" style={{
+                  background: unlocked ? "var(--emerald-soft)" : "var(--sand)",
+                  color: unlocked ? "var(--emerald)" : "var(--text-muted)",
+                  border: unlocked ? "1px solid var(--emerald)" : "1px solid var(--border)",
+                }}>
+                  <span>{tier.min}+ people</span>
+                  <span style={{ color: unlocked ? "var(--emerald)" : "var(--text-secondary)" }}>=</span>
+                  <span style={{ color: unlocked ? "var(--emerald)" : "var(--coral)", fontWeight: 800 }}>{tier.discount}% off</span>
+                </div>
+              );
+            })}
+          </div>
 
           {/* Card */}
           <div className="rounded-[16px] p-4" style={{ background: "var(--sand)" }}>
-            {/* Avatars row + timer */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <div className="flex -space-x-2">
-                  {Array.from({ length: Math.min(showAvatars, 5) }).map((_, j) => {
-                    const filled = j < members;
-                    return (
-                    <div key={j} className="w-[32px] h-[32px] rounded-full flex items-center justify-center text-[10px] font-bold overflow-hidden"
-                      style={{
-                        background: filled ? AVATAR_BG[j % AVATAR_BG.length] : "var(--card)",
-                        border: filled ? "2.5px solid var(--sand)" : "1.5px dashed var(--text-muted)",
-                        color: filled ? "white" : "var(--text-muted)",
-                      }}>
-                      {filled && activePool?.memberAvatars?.[j]
-                        ? <img src={activePool.memberAvatars[j]} alt="" className="w-full h-full object-cover" />
-                        : filled ? (activePool?.memberNames?.[j]?.charAt(0) || String.fromCharCode(65 + j)) : <User size={12} />}
-                    </div>
-                    );
-                  })}
-                </div>
-                {overflow > 0 && <span className="text-[10px] font-extrabold ml-1.5" style={{ color: "var(--text-secondary)" }}>+{overflow}</span>}
-              </div>
-              {/* Timer — right of avatars */}
+            {/* Timer */}
+            <div className="flex items-center justify-between mb-2.5">
+              <p className="text-[12px] font-bold" style={{ color: hasPool ? "var(--emerald)" : "var(--text-secondary)" }}>
+                {hasPool ? `${members} ${members === 1 ? "person" : "people"} joined` : `${windowMins} min window`}
+              </p>
               <div className="shrink-0">
                 {hasPool && poolDeadline > 0 ? (
                   <GroupCountdown deadline={poolDeadline} />
@@ -443,18 +444,21 @@ export default function StorePage() {
               </div>
             </div>
             {/* Status + price */}
-            <div className="flex items-center justify-between mt-2.5">
+            <div className="flex items-center justify-between">
               <div>
                 <p className="text-[13px] font-bold" style={{ color: hasPool ? "var(--emerald)" : "var(--text)" }}>
-                  {!hasPool ? "Start group buy" : "Join group"}
+                  {!hasPool ? "Start group buy" : currentDiscount > 0 ? `${currentDiscount}% off unlocked` : "Filling up"}
                 </p>
-                <p className="text-[10px] font-medium mt-0.5" style={{ color: "var(--text-muted)" }}>minimum of {minPeople} people needed</p>
+                <p className="text-[10px] font-medium mt-0.5" style={{ color: "var(--text-muted)" }}>
+                  {hasPool && currentDiscount > 0
+                    ? `Next: ${storeTiers.find(t => t.min > members)?.min || "max"}+ for ${storeTiers.find(t => t.min > members)?.discount || bestTier.discount}%`
+                    : `${firstTier.min}+ people needed for ${firstTier.discount}% off`}
+                </p>
               </div>
-              {/* Price/save — right of status */}
               {cartSubtotal > 0 ? (
                 <p className="text-[16px] font-extrabold tabular-nums leading-none shrink-0" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>{fp(groupPrice)}</p>
               ) : (
-                <span className="text-[13px] font-extrabold shrink-0" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--coral)" }}>Save {discount}%</span>
+                <span className="text-[13px] font-extrabold shrink-0" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--coral)" }}>Up to {bestTier.discount}% off</span>
               )}
             </div>
           </div>
