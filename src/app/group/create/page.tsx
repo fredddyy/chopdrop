@@ -359,60 +359,67 @@ function GroupHubInner() {
               .map((gang, i) => {
               const activeBuys = gangBuys[gang.id] || [];
               const hasActive = activeBuys.length > 0;
+              const activeBuy = hasActive ? activeBuys[0] : null;
+              const AVATAR_BG = ["#E84C3D", "#F39C12", "#3498DB", "#1ABC9C", "#9B59B6"];
               return (
                 <Link
                   key={gang.id}
                   href={`/group/gang/${gang.id}`}
                   className={`rounded-[16px] overflow-hidden press-feedback block card-enter card-enter-${Math.min(i + 3, 8)}`}
-                  style={{
-                    background: "var(--card)",
-                    border: hasActive ? "1px solid var(--emerald)" : "1px solid var(--border)",
-                  }}
+                  style={{ background: "var(--card)", border: hasActive ? "1px solid var(--emerald)" : "1px solid var(--border)" }}
                 >
-                  {/* Emerald top strip for live groups */}
                   {hasActive && <div className="h-[3px]" style={{ background: "var(--emerald)" }} />}
 
-                  <div className="flex items-stretch">
-                    {/* Emoji column — colored background gives each card identity */}
-                    <div
-                      className="w-[56px] flex items-center justify-center shrink-0"
-                      style={{ background: hasActive ? "var(--emerald-soft)" : "var(--sand)" }}
-                    >
-                      <span className="text-[26px]">{gang.emoji || "\uD83D\uDC65"}</span>
-                    </div>
-
-                    {/* Content */}
-                    <div className="flex-1 min-w-0 p-3.5">
-                      {/* Name + meta row */}
-                      <div className="flex items-center justify-between mb-0.5">
+                  <div className="p-4">
+                    {/* Row 1: Emoji + name + chevron */}
+                    <div className="flex items-center gap-2.5 mb-2">
+                      <span className="text-[22px] shrink-0">{gang.emoji || "\uD83D\uDC65"}</span>
+                      <div className="min-w-0 flex-1">
                         <p className="text-[15px] font-extrabold truncate" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>
                           {gang.name}
                         </p>
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2" strokeLinecap="round" className="shrink-0 ml-2"><path d="m9 18 6-6-6-6" /></svg>
+                        <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>
+                          {gang.memberCount} {gang.memberCount === 1 ? "member" : "members"}{gang.campus ? ` \u00B7 ${gang.campus}` : ""}
+                        </p>
                       </div>
-                      <p className="text-[11px] mb-1" style={{ color: "var(--text-muted)" }}>
-                        {gang.memberCount} {gang.memberCount === 1 ? "member" : "members"}{gang.campus ? ` \u00B7 ${gang.campus}` : ""}
-                      </p>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2" strokeLinecap="round" className="shrink-0"><path d="m9 18 6-6-6-6" /></svg>
+                    </div>
 
-                      {/* Status */}
-                      {hasActive ? (
-                        activeBuys.map((buy) => (
-                          <div key={buy.id} className="flex items-center gap-2 mt-2 p-2 rounded-[8px]" style={{ background: "var(--emerald-soft)" }}>
-                            <div className="pool-dot shrink-0" />
-                            <div className="min-w-0 flex-1">
-                              <p className="text-[12px] font-bold truncate" style={{ color: "var(--text)" }}>{buy.restaurantName}</p>
-                              <p className="text-[10px]" style={{ color: "var(--emerald)" }}>
-                                {buy.paidMemberCount} {buy.paidMemberCount === 1 ? "commitment" : "commitments"} &middot; {buy.currentDiscount > 0 ? `${buy.currentDiscount}% off` : "filling up"} &middot; {timeLeft(buy.deadline)}
-                              </p>
+                    {/* Row 2: Avatars + status (inspired by store group card) */}
+                    <div className="rounded-[12px] p-3" style={{ background: hasActive ? "var(--emerald-soft)" : "var(--sand)" }}>
+                      <div className="flex items-center justify-between">
+                        {/* Member avatars */}
+                        <div className="flex -space-x-2">
+                          {Array.from({ length: Math.min(gang.memberCount, 5) }).map((_, j) => (
+                            <div key={j} className="w-[28px] h-[28px] rounded-full flex items-center justify-center text-[9px] font-bold"
+                              style={{ background: AVATAR_BG[j % 5], border: hasActive ? "2px solid #F0FDF4" : "2px solid var(--sand)", color: "white" }}>
+                              {String.fromCharCode(65 + j)}
                             </div>
-                            <span className="text-[13px] font-extrabold tabular-nums shrink-0" style={{ color: "var(--emerald)" }}>
-                              {buy.currentDiscount > 0 ? `-${buy.currentDiscount}%` : ""}
-                            </span>
+                          ))}
+                          {gang.memberCount > 5 && (
+                            <div className="w-[28px] h-[28px] rounded-full flex items-center justify-center text-[9px] font-bold"
+                              style={{ background: "var(--card)", border: hasActive ? "2px solid #F0FDF4" : "2px solid var(--sand)", color: "var(--text-muted)" }}>
+                              +{gang.memberCount - 5}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Status — right side */}
+                        {activeBuy ? (
+                          <div className="text-right shrink-0">
+                            <p className="text-[12px] font-extrabold tabular-nums" style={{ color: "var(--emerald)" }}>
+                              {activeBuy.currentDiscount > 0 ? `-${activeBuy.currentDiscount}%` : "Filling up"}
+                            </p>
+                            <p className="text-[9px] font-bold" style={{ color: "var(--emerald)" }}>
+                              {activeBuy.paidMemberCount} committed &middot; {timeLeft(activeBuy.deadline)}
+                            </p>
                           </div>
-                        ))
-                      ) : (
-                        <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>No orders right now</p>
-                      )}
+                        ) : (
+                          <p className="text-[11px] font-medium shrink-0" style={{ color: "var(--text-muted)" }}>
+                            No active buy
+                          </p>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </Link>
