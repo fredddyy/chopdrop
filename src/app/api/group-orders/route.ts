@@ -36,8 +36,8 @@ export async function GET(request: NextRequest) {
 
     if (!order) return NextResponse.json({ success: true, data: null });
 
-    const paidCount = order.members.filter(m => m.commitmentPaid).length;
-    const tiers = parseGroupTiers(order.restaurant.groupTiers);
+    const paidCount = order.members.filter((m: { commitmentPaid: boolean }) => m.commitmentPaid).length;
+    const tiers = parseGroupTiers(order.restaurant?.groupTiers);
     const { discount, nextTier } = getGroupDiscount(tiers, paidCount);
 
     return NextResponse.json({
@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
   // Filter by gang — show all group orders linked to this gang
   if (gangId) {
     const orders = await prisma.groupOrder.findMany({
-      where: { gangId, restaurantId: { not: null } },
+      where: { gangId },
       include: {
         restaurant: { select: { name: true, imageUrl: true, bannerUrl: true, groupTiers: true, groupTarget: true, groupWindowMins: true } },
         coordinator: { select: { firstName: true } },
@@ -74,19 +74,19 @@ export async function GET(request: NextRequest) {
       orderBy: { createdAt: "desc" },
     });
 
-    const data = orders.map((o) => {
-      const paidCount = o.members.filter((m) => m.commitmentPaid).length;
-      const tiers = parseGroupTiers(o.restaurant.groupTiers);
+    const data = orders.filter((o) => o.restaurant).map((o) => {
+      const paidCount = o.members.filter((m: { commitmentPaid: boolean }) => m.commitmentPaid).length;
+      const tiers = parseGroupTiers(o.restaurant!.groupTiers);
       const { discount } = getGroupDiscount(tiers, paidCount);
-      const myMember = user ? o.members.find((m) => m.userId === user.id) : null;
+      const myMember = user ? o.members.find((m: { userId: string }) => m.userId === user.id) : null;
       return {
         id: o.id,
-        restaurantName: o.restaurant.name,
-        restaurantImage: o.restaurant.imageUrl,
-        restaurantBanner: o.restaurant.bannerUrl,
-        restaurantTarget: o.restaurant.groupTarget,
-        restaurantWindowMins: o.restaurant.groupWindowMins,
-        coordinatorName: o.coordinator.firstName,
+        restaurantName: o.restaurant!.name,
+        restaurantImage: o.restaurant!.imageUrl,
+        restaurantBanner: o.restaurant!.bannerUrl,
+        restaurantTarget: o.restaurant!.groupTarget,
+        restaurantWindowMins: o.restaurant!.groupWindowMins,
+        coordinatorName: o.coordinator!.firstName,
         memberCount: o.members.length,
         paidMemberCount: paidCount,
         currentDiscount: discount,
@@ -123,7 +123,7 @@ export async function GET(request: NextRequest) {
 
   const data = memberships.map((m) => ({
     id: m.groupOrder.id,
-    restaurantName: m.groupOrder.restaurant.name,
+    restaurantName: m.groupOrder.restaurant?.name ?? "Unknown",
     coordinatorName: m.groupOrder.coordinator.firstName,
     memberCount: m.groupOrder.members.length,
     status: m.groupOrder.status,

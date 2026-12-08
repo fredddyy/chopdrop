@@ -31,7 +31,7 @@ export async function GET(
 
   // Calculate tier info
   const paidCount = groupOrder.members.filter((m) => m.commitmentPaid).length;
-  const tiers = parseGroupTiers(groupOrder.restaurant.groupTiers);
+  const tiers = parseGroupTiers(groupOrder.restaurant?.groupTiers ?? "[]");
   const { discount, tierIndex, nextTier } = getGroupDiscount(tiers, paidCount);
 
   return NextResponse.json({
@@ -45,11 +45,11 @@ export async function GET(
       deliveryFee: groupOrder.deliveryFee,
       settled: groupOrder.settled,
       createdAt: groupOrder.createdAt,
-      restaurant: {
+      restaurant: groupOrder.restaurant ? {
         id: groupOrder.restaurant.id,
         name: groupOrder.restaurant.name,
         imageUrl: groupOrder.restaurant.imageUrl,
-      },
+      } : null,
       coordinator: groupOrder.coordinator,
       members: groupOrder.members.map((m) => ({
         id: m.id,
