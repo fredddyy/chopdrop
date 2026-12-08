@@ -17,6 +17,8 @@ interface StoreData {
   isActive: boolean;
   groupDiscount: number;
   groupTarget: number;
+  groupWindowMins: number;
+  groupTiers: { min: number; discount: number }[] | null;
   deliveryFee: number;
   freeDeliveryMin: number;
   _count?: { products: number };
@@ -28,6 +30,9 @@ interface EditFields {
   address: string;
   phone: string;
   groupDiscount: number;
+  groupTarget: number;
+  groupWindowMins: number;
+  groupTiersJson: string;
   deliveryFee: number;
   isActive: boolean;
 }
@@ -139,18 +144,23 @@ function StoreCard({
     address: store.address,
     phone: store.phone,
     groupDiscount: store.groupDiscount,
+    groupTarget: store.groupTarget,
+    groupWindowMins: store.groupWindowMins,
+    groupTiersJson: store.groupTiers ? JSON.stringify(store.groupTiers) : "[]",
     deliveryFee: store.deliveryFee,
     isActive: store.isActive,
   });
   const [saving, setSaving] = useState(false);
 
-  // Sync when store prop changes
   useEffect(() => {
     setEdit({
       name: store.name,
       address: store.address,
       phone: store.phone,
       groupDiscount: store.groupDiscount,
+      groupTarget: store.groupTarget,
+      groupWindowMins: store.groupWindowMins,
+      groupTiersJson: store.groupTiers ? JSON.stringify(store.groupTiers) : "[]",
       deliveryFee: store.deliveryFee,
       isActive: store.isActive,
     });
@@ -163,6 +173,9 @@ function StoreCard({
     if (edit.address !== store.address) changed.address = edit.address;
     if (edit.phone !== store.phone) changed.phone = edit.phone;
     if (edit.groupDiscount !== store.groupDiscount) changed.groupDiscount = edit.groupDiscount;
+    if (edit.groupTarget !== store.groupTarget) changed.groupTarget = edit.groupTarget;
+    if (edit.groupWindowMins !== store.groupWindowMins) changed.groupWindowMins = edit.groupWindowMins;
+    try { const parsed = JSON.parse(edit.groupTiersJson); if (JSON.stringify(parsed) !== JSON.stringify(store.groupTiers)) changed.groupTiers = parsed; } catch {}
     if (edit.deliveryFee !== store.deliveryFee) changed.deliveryFee = edit.deliveryFee;
     if (edit.isActive !== store.isActive) changed.isActive = edit.isActive;
 
@@ -289,7 +302,7 @@ function StoreCard({
               {count} product{count !== 1 ? "s" : ""}
             </span>
             <span style={{ fontSize: 11, color: T.forest, fontFamily: T.body, fontWeight: 600 }}>
-              {store.groupDiscount}% group
+              {store.groupDiscount}% · {store.groupTarget}+ people · {store.groupWindowMins}m
             </span>
           </div>
         </div>
@@ -392,6 +405,47 @@ function StoreCard({
               </div>
             </label>
           </div>
+
+          {/* Row: groupTarget + windowMins */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <label style={labelStyle}>
+              Min people for discount
+              <input
+                type="number"
+                min={2}
+                max={50}
+                style={inputStyle}
+                value={edit.groupTarget}
+                onChange={(e) => setEdit((p) => ({ ...p, groupTarget: parseInt(e.target.value) || 3 }))}
+              />
+            </label>
+            <label style={labelStyle}>
+              Time window (mins)
+              <input
+                type="number"
+                min={5}
+                max={180}
+                style={inputStyle}
+                value={edit.groupWindowMins}
+                onChange={(e) => setEdit((p) => ({ ...p, groupWindowMins: parseInt(e.target.value) || 25 }))}
+              />
+            </label>
+          </div>
+
+          {/* Group tiers JSON */}
+          <label style={labelStyle}>
+            Group tiers (JSON)
+            <textarea
+              rows={3}
+              style={{ ...inputStyle, fontFamily: "monospace", fontSize: 11, lineHeight: 1.4 }}
+              value={edit.groupTiersJson}
+              onChange={(e) => setEdit((p) => ({ ...p, groupTiersJson: e.target.value }))}
+              placeholder='[{"min":3,"discount":15},{"min":7,"discount":25}]'
+            />
+            <span style={{ fontSize: 10, color: T.muted, marginTop: 2, display: "block" }}>
+              Each tier: min = people needed, discount = % off
+            </span>
+          </label>
 
           {/* Active toggle */}
           <div

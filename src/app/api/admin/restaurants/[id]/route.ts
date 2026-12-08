@@ -20,6 +20,11 @@ export async function PATCH(
   if (body.latitude !== undefined) data.latitude = body.latitude;
   if (body.longitude !== undefined) data.longitude = body.longitude;
   if (body.groupTiers !== undefined) data.groupTiers = body.groupTiers;
+  if (body.groupDiscount !== undefined) data.groupDiscount = body.groupDiscount;
+  if (body.groupTarget !== undefined) data.groupTarget = body.groupTarget;
+  if (body.groupWindowMins !== undefined) data.groupWindowMins = body.groupWindowMins;
+  if (body.deliveryFee !== undefined) data.deliveryFee = body.deliveryFee;
+  if (body.freeDeliveryMin !== undefined) data.freeDeliveryMin = body.freeDeliveryMin;
 
   const restaurant = await prisma.restaurant.update({
     where: { id },
