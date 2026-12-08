@@ -71,7 +71,7 @@ export async function POST(
       subtotal: member.subtotal,
       deliveryShare,
       total,
-      restaurantName: member.groupOrder.restaurant?.name ?? "Any store",
+      restaurantName: member.groupOrder.restaurant.name,
     },
   });
 }

@@ -13,12 +13,19 @@ export async function POST(request: NextRequest) {
   if (!user) return NextResponse.json({ success: false, error: "Not authenticated" }, { status: 401 });
 
   const body = await request.json();
-  const { gangId, groupOrderId, deliveryAddress } = body;
+  const { gangId, groupOrderId, restaurantId, deliveryAddress } = body;
 
   const origin = request.headers.get("origin") || request.nextUrl.origin;
 
-  // ═══ MODE 1: Start a new group buy ═══
-  if (gangId && !groupOrderId) {
+  // ═══ MODE 1: Start a new group buy at a specific store ═══
+  if (gangId && restaurantId && !groupOrderId) {
+    // Verify restaurant exists
+    const restaurant = await prisma.restaurant.findUnique({
+      where: { id: restaurantId },
+      select: { id: true, name: true, groupWindowMins: true },
+    });
+    if (!restaurant) return NextResponse.json({ success: false, error: "Store not found" }, { status: 404 });
+
     // Verify gang exists and user is a member
     const membership = await prisma.gangMember.findUnique({
       where: { gangId_userId: { gangId, userId: user.id } },
@@ -35,15 +42,16 @@ export async function POST(request: NextRequest) {
     }
 
     const inviteCode = nanoid(6).toUpperCase();
-    const deadline = new Date(Date.now() + GROUP_WINDOW_MINS * 60 * 1000);
+    const windowMins = restaurant.groupWindowMins || GROUP_WINDOW_MINS;
+    const deadline = new Date(Date.now() + windowMins * 60 * 1000);
     const commitRef = `commit_${inviteCode}_${user.id.slice(0, 6)}_${Date.now()}`;
 
-    // Use provided address, or gang's saved address, or empty
     const address = deliveryAddress || membership.gang.deliveryAddress || "";
 
     const result = await prisma.$transaction(async (tx) => {
       const groupOrder = await tx.groupOrder.create({
         data: {
+          restaurantId,
           coordinatorId: user.id,
           gangId,
           inviteCode,
@@ -140,5 +148,5 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  return NextResponse.json({ success: false, error: "Provide gangId (to start) or groupOrderId (to join)" }, { status: 400 });
+  return NextResponse.json({ success: false, error: "Provide gangId + restaurantId (to start) or groupOrderId (to join)" }, { status: 400 });
 }

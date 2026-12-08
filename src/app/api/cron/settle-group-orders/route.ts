@@ -43,7 +43,7 @@ export async function GET() {
     let totalCreditsIssued = 0;
 
     for (const order of orders) {
-      const tiers = parseGroupTiers(order.restaurant?.groupTiers ?? "[]");
+      const tiers = parseGroupTiers(order.restaurant.groupTiers);
       const paidCount = order.members.length;
       const { discount } = getGroupDiscount(tiers, paidCount);
 
@@ -78,7 +78,7 @@ export async function GET() {
               walletId: wallet.id,
               amount: refundAmount,
               type: "GROUP_DISCOUNT",
-              description: `Group order: ${paidCount} people at ${order.restaurant?.name ?? "store"} → ${discount}% off`,
+              description: `Group order: ${paidCount} people at ${order.restaurant.name} → ${discount}% off`,
             },
           }),
         ]);

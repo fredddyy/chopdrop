@@ -23,7 +23,7 @@ export async function GET(
     success: true,
     data: {
       id: groupOrder.id,
-      restaurantName: groupOrder.restaurant?.name ?? "Any store",
+      restaurantName: groupOrder.restaurant.name,
       coordinatorName: groupOrder.coordinator.firstName,
       deadline: groupOrder.deadline,
       memberCount: groupOrder.members.length,

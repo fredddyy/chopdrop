@@ -681,7 +681,7 @@ model GangMember {
 
 model GroupOrder {
   id              String           @id @default(cuid())
-  restaurantId    String?
+  restaurantId    String
   coordinatorId   String
   gangId          String?
   inviteCode      String           @unique
@@ -696,7 +696,7 @@ model GroupOrder {
   settledAt       DateTime?
   createdAt       DateTime         @default(now())
 
-  restaurant  Restaurant?       @relation(fields: [restaurantId], references: [id])
+  restaurant  Restaurant        @relation(fields: [restaurantId], references: [id])
   coordinator User              @relation("GroupOrderCoordinator", fields: [coordinatorId], references: [id])
   gang        Gang?             @relation(fields: [gangId], references: [id])
   members     GroupOrderMember[]
