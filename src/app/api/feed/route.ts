@@ -112,6 +112,7 @@ export async function GET(request: Request) {
     groupDealCount: number;
     groupTarget: number;
     groupDiscount: number;
+    groupWindowMins: number;
     livePools: { count: number; totalMembers: number; totalSize: number; bestFill: number; memberNames: string[]; memberAvatars: string[]; earliestDeadline: string | null; pools: Array<{ minSize: number; memberCount: number; memberNames: string[]; memberAvatars: string[]; deadline: string }> };
   }> = [];
 
