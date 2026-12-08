@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
   // Filter by gang — show all group orders linked to this gang
   if (gangId) {
     const orders = await prisma.groupOrder.findMany({
-      where: { gangId },
+      where: { gangId, restaurantId: { not: null } },
       include: {
         restaurant: { select: { name: true, imageUrl: true, bannerUrl: true, groupTiers: true, groupTarget: true, groupWindowMins: true } },
         coordinator: { select: { firstName: true } },
