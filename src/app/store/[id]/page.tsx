@@ -391,8 +391,8 @@ export default function StorePage() {
         const activePool = livePools.find(lp => lp.memberCount > 0);
         const members = activePool?.memberCount || 0;
         const hasPool = members > 0;
-        const showAvatars = hasPool ? Math.max(members + 2, 5) : 5;
-        const overflow = hasPool && members > 5 ? members - 5 : 0;
+        const showAvatars = hasPool ? Math.max(members, minPeople) : minPeople;
+        const overflow = members > showAvatars ? members - showAvatars : 0;
         const storeCartItems = cart.items.filter(ci => ci.restaurantId === id || ci.restaurantName === store.name);
         const cartSubtotal = storeCartItems.reduce((s, ci) => s + ci.price * ci.quantity, 0);
         const groupPrice = cartSubtotal > 0 ? Math.round(cartSubtotal * (1 - discount / 100)) : 0;
@@ -416,13 +416,13 @@ export default function StorePage() {
             <div className="flex items-center justify-between">
               <div className="flex items-center">
                 <div className="flex -space-x-2">
-                  {Array.from({ length: Math.min(showAvatars, 5) }).map((_, j) => {
+                  {Array.from({ length: Math.min(showAvatars, 10) }).map((_, j) => {
                     const filled = j < members;
                     return (
                     <div key={j} className="w-[32px] h-[32px] rounded-full flex items-center justify-center text-[10px] font-bold overflow-hidden"
                       style={{
                         background: filled ? AVATAR_BG[j % AVATAR_BG.length] : "var(--card)",
-                        border: filled ? "2.5px solid var(--sand)" : "1.5px dashed var(--text-muted)",
+                        border: filled ? "2px solid var(--sand)" : "2px dashed var(--border)",
                         color: filled ? "white" : "var(--text-muted)",
                       }}>
                       {filled && activePool?.memberAvatars?.[j]
