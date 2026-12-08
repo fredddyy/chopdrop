@@ -32,6 +32,9 @@ interface GroupBuy {
   id: string;
   restaurantName: string;
   restaurantImage: string | null;
+  restaurantBanner: string | null;
+  restaurantTarget: number;
+  restaurantWindowMins: number;
   coordinatorName: string;
   memberCount: number;
   paidMemberCount: number;
@@ -287,6 +290,7 @@ function GangDetailInner() {
         {(() => {
           const activeBuy = activeBuys.length > 0 ? activeBuys[0] : null;
           const commitments = activeBuy ? activeBuy.paidMemberCount : 0;
+          const currentTierDiscount = activeBuy ? activeBuy.currentDiscount : 0;
           const nextTier = commitments < 3 ? { min: 3, discount: 30 } : commitments < 5 ? { min: 5, discount: 40 } : commitments < 10 ? { min: 10, discount: 50 } : null;
           const needed = nextTier ? nextTier.min - commitments : 0;
           const progress = Math.min(100, (commitments / 10) * 100);
@@ -298,17 +302,53 @@ function GangDetailInner() {
           ];
 
           return (
-            <div className="rounded-[16px] overflow-hidden mb-5 card-enter card-enter-3" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
-              {/* Title bar — shows timer when active */}
-              <div className="px-4 py-2.5 flex items-center justify-between" style={{ background: activeBuy ? "var(--emerald)" : "var(--coral)" }}>
+            <div className="mb-5 card-enter card-enter-3">
+              {/* Restaurant card — only when group buy is active */}
+              {activeBuy && (
+                <Link href={`/store/${activeBuy.id}`} className="block rounded-[16px] overflow-hidden mb-3 press-feedback" style={{ background: "var(--card)", border: "1px solid var(--emerald)" }}>
+                  <div className="relative" style={{ height: activeBuy.restaurantBanner ? "120px" : "70px", background: "var(--sand)" }}>
+                    {activeBuy.restaurantBanner ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={activeBuy.restaurantBanner} alt={activeBuy.restaurantName} className="w-full h-full object-cover" />
+                    ) : activeBuy.restaurantImage ? (
+                      <div className="w-full h-full flex items-center justify-center" style={{ background: "var(--emerald)" }}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={activeBuy.restaurantImage} alt="" className="w-[48px] h-[48px] rounded-full object-cover" style={{ border: "3px solid rgba(255,255,255,0.3)" }} />
+                      </div>
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center" style={{ background: "var(--emerald)" }}>
+                        <span className="text-[24px] font-extrabold text-white" style={{ opacity: 0.4 }}>{activeBuy.restaurantName.charAt(0)}</span>
+                      </div>
+                    )}
+                    {/* Logo overlay */}
+                    {activeBuy.restaurantBanner && activeBuy.restaurantImage && (
+                      <div className="absolute bottom-2 left-3 w-[38px] h-[38px] rounded-[10px] overflow-hidden" style={{ border: "3px solid white" }}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={activeBuy.restaurantImage} alt="" className="w-full h-full object-cover" />
+                      </div>
+                    )}
+                    {/* Timer + people badge — bottom right */}
+                    <div className="absolute bottom-2 right-2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full" style={{ background: "rgba(0,0,0,0.7)" }}>
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /></svg>
+                      <span className="text-[9px] font-bold text-white tabular-nums">{commitments}/{activeBuy.restaurantTarget || 10}</span>
+                      <span className="text-[9px] font-bold tabular-nums" style={{ color: "var(--emerald)" }}>{timeLeft(activeBuy.deadline)}</span>
+                    </div>
+                  </div>
+                  <div className="p-3">
+                    <p className="text-[15px] font-extrabold" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>{activeBuy.restaurantName}</p>
+                    <p className="text-[11px] mt-0.5" style={{ color: "var(--emerald)" }}>
+                      {commitments > 0 && currentTierDiscount > 0 ? `${currentTierDiscount}% off unlocked` : "Filling up"} &middot; {commitments} {commitments === 1 ? "commitment" : "commitments"}
+                    </p>
+                  </div>
+                </Link>
+              )}
+
+              {/* Tracker card */}
+              <div className="rounded-[16px] overflow-hidden" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
+              <div className="px-4 py-2.5" style={{ background: activeBuy ? "var(--emerald)" : "var(--coral)" }}>
                 <p className="text-[10px] font-extrabold uppercase tracking-[0.15em]" style={{ color: "white" }}>
-                  {activeBuy ? "Group buy active" : "Discount Unlock Tracker"}
+                  {activeBuy ? "Discount progress" : "Discount Unlock Tracker"}
                 </p>
-                {activeBuy && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ background: "rgba(255,255,255,0.2)", color: "white" }}>
-                    {timeLeft(activeBuy.deadline)}
-                  </span>
-                )}
               </div>
 
               <div className="px-4 pt-4 pb-5">
@@ -410,6 +450,7 @@ function GangDetailInner() {
                   )}
                 </div>
               </div>
+            </div>
             </div>
           );
         })()}

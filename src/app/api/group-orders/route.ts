@@ -67,7 +67,7 @@ export async function GET(request: NextRequest) {
     const orders = await prisma.groupOrder.findMany({
       where: { gangId },
       include: {
-        restaurant: { select: { name: true, imageUrl: true, groupTiers: true } },
+        restaurant: { select: { name: true, imageUrl: true, bannerUrl: true, groupTiers: true, groupTarget: true, groupWindowMins: true } },
         coordinator: { select: { firstName: true } },
         members: { select: { id: true, userId: true, paymentStatus: true, commitmentPaid: true } },
       },
@@ -83,6 +83,9 @@ export async function GET(request: NextRequest) {
         id: o.id,
         restaurantName: o.restaurant.name,
         restaurantImage: o.restaurant.imageUrl,
+        restaurantBanner: o.restaurant.bannerUrl,
+        restaurantTarget: o.restaurant.groupTarget,
+        restaurantWindowMins: o.restaurant.groupWindowMins,
         coordinatorName: o.coordinator.firstName,
         memberCount: o.members.length,
         paidMemberCount: paidCount,
