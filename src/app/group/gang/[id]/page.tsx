@@ -464,6 +464,29 @@ function GangDetailInner() {
           </div>
         </div>
 
+        {/* ── Leave group ── */}
+        <button
+          type="button"
+          onClick={async () => {
+            if (!confirm("Leave this group?")) return;
+            try {
+              const res = await fetch(`/api/gangs/${gangId}/leave`, { method: "POST" });
+              const data = await res.json();
+              if (data.success) {
+                router.push("/group/create");
+              } else {
+                alert(data.error || "Couldn\u2019t leave");
+              }
+            } catch {
+              alert("Something went wrong");
+            }
+          }}
+          className="text-[12px] font-bold press-feedback mb-6"
+          style={{ color: "var(--text-muted)" }}
+        >
+          Leave group
+        </button>
+
         {/* ── Featured stores — horizontal scroll ── */}
         <FeaturedStores />
 
