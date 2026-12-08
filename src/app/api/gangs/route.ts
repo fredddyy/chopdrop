@@ -35,12 +35,25 @@ export async function GET(request: NextRequest) {
       gang: {
         include: {
           creator: { select: { firstName: true } },
-          members: { select: { id: true } },
+          members: {
+            select: { id: true, user: { select: { firstName: true, avatarUrl: true } } },
+            orderBy: { joinedAt: "asc" as const },
+            take: 6,
+          },
         },
       },
     },
     orderBy: { joinedAt: "desc" },
   });
+
+  // Get actual member counts (since we take 6 above)
+  const gangIds = memberships.map(m => m.gang.id);
+  const memberCounts = await prisma.gangMember.groupBy({
+    by: ["gangId"],
+    where: { gangId: { in: gangIds } },
+    _count: true,
+  });
+  const countMap = new Map(memberCounts.map(c => [c.gangId, c._count]));
 
   const gangs = memberships.map((m) => ({
     id: m.gang.id,
@@ -50,7 +63,9 @@ export async function GET(request: NextRequest) {
     campus: m.gang.campus,
     inviteCode: m.gang.inviteCode,
     creatorName: m.gang.creator.firstName,
-    memberCount: m.gang.members.length,
+    memberCount: countMap.get(m.gang.id) || m.gang.members.length,
+    memberNames: m.gang.members.map(mb => mb.user.firstName),
+    memberAvatars: m.gang.members.map(mb => mb.user.avatarUrl).filter(Boolean),
     myRole: m.role,
     joinedAt: m.joinedAt,
     createdAt: m.gang.createdAt,

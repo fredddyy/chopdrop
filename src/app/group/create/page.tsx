@@ -18,6 +18,8 @@ interface Gang {
   inviteCode: string;
   creatorName: string;
   memberCount: number;
+  memberNames: string[];
+  memberAvatars: string[];
   myRole: string;
 }
 
@@ -388,14 +390,22 @@ function GroupHubInner() {
                     {/* Row 2: Avatars + status (inspired by store group card) */}
                     <div className="rounded-[12px] p-3" style={{ background: hasActive ? "var(--emerald-soft)" : "var(--sand)" }}>
                       <div className="flex items-center justify-between">
-                        {/* Member avatars */}
+                        {/* Member avatars — real names/photos */}
                         <div className="flex -space-x-2">
-                          {Array.from({ length: Math.min(gang.memberCount, 5) }).map((_, j) => (
-                            <div key={j} className="w-[28px] h-[28px] rounded-full flex items-center justify-center text-[9px] font-bold"
-                              style={{ background: AVATAR_BG[j % 5], border: hasActive ? "2px solid #F0FDF4" : "2px solid var(--sand)", color: "white" }}>
-                              {String.fromCharCode(65 + j)}
-                            </div>
-                          ))}
+                          {gang.memberNames.slice(0, 5).map((name, j) => {
+                            const avatar = gang.memberAvatars[j];
+                            return (
+                              <div key={j} className="w-[28px] h-[28px] rounded-full flex items-center justify-center text-[9px] font-bold overflow-hidden"
+                                style={{ background: avatar ? "var(--sand)" : AVATAR_BG[j % 5], border: hasActive ? "2px solid #F0FDF4" : "2px solid var(--sand)", color: "white" }}>
+                                {avatar ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img src={avatar} alt={name} className="w-full h-full object-cover" />
+                                ) : (
+                                  name.charAt(0).toUpperCase()
+                                )}
+                              </div>
+                            );
+                          })}
                           {gang.memberCount > 5 && (
                             <div className="w-[28px] h-[28px] rounded-full flex items-center justify-center text-[9px] font-bold"
                               style={{ background: "var(--card)", border: hasActive ? "2px solid #F0FDF4" : "2px solid var(--sand)", color: "var(--text-muted)" }}>
