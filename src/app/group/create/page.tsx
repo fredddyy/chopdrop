@@ -198,7 +198,8 @@ function GroupHubInner() {
         setGangs(prev => [{
           id: data.data.id, name: data.data.name, emoji: data.data.emoji,
           motto: data.data.motto, campus: data.data.campus,
-          inviteCode: data.data.inviteCode, creatorName: "You", memberCount: 1, myRole: "ADMIN",
+          inviteCode: data.data.inviteCode, creatorName: "You", memberCount: 1,
+          memberNames: ["You"], memberAvatars: [], myRole: "ADMIN",
         }, ...prev]);
         setGroupName("");
         setGroupEmoji("");
