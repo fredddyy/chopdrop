@@ -21,6 +21,7 @@ export async function GET(request: Request) {
       groupTiers: true,
       groupTarget: true,
       groupDiscount: true,
+      groupWindowMins: true,
       sortOrder: true,
       groupOrders: {
         where: {
@@ -265,6 +266,7 @@ export async function GET(request: Request) {
         groupDealCount: r._count.products,
         groupTarget: r.groupTarget,
         groupDiscount: r.groupDiscount,
+        groupWindowMins: r.groupWindowMins,
         livePools: livePoolsByRestaurant.get(r.id) || { count: 0, totalMembers: 0, totalSize: 0, bestFill: 0, memberNames: [], memberAvatars: [], earliestDeadline: null, pools: [] },
         tiers,
       });

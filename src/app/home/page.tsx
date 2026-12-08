@@ -41,6 +41,7 @@ interface InactiveRestaurant {
   groupDealCount: number;
   groupTarget: number;
   groupDiscount: number;
+  groupWindowMins: number;
   livePools: { count: number; totalMembers: number; totalSize: number; bestFill: number; memberNames: string[]; memberAvatars: string[]; pools: Array<{ minSize: number; memberCount: number; memberNames: string[]; memberAvatars: string[]; deadline: string }>; earliestDeadline: string | null };
 }
 
@@ -790,8 +791,8 @@ export default function HomePage() {
                               : `${r.groupDealCount} ${r.groupDealCount === 1 ? "deal" : "deals"}`}
                           </span>
                         )}
-                        {/* Pool rows — bottom-right of banner */}
-                        {r.livePools.pools.length > 0 && (
+                        {/* Bottom-right badge — live pool or group deal info */}
+                        {r.livePools.pools.length > 0 ? (
                           <div className="absolute bottom-2 right-2 flex flex-col gap-0.5 items-end">
                             {r.livePools.pools.slice(0, 1).map((pool, pi) => (
                               <div key={pi} className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full" style={{ background: "rgba(0,0,0,0.7)" }}>
@@ -814,6 +815,12 @@ export default function HomePage() {
                               </div>
                             ))}
                           </div>
+                        ) : r.groupTarget > 0 && r.groupDiscount > 0 && (
+                          <div className="absolute bottom-2 right-2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full" style={{ background: "rgba(0,0,0,0.7)" }}>
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /></svg>
+                            <span className="text-[9px] font-bold text-white tabular-nums">{r.tiers.length > 0 ? r.tiers[0].min : r.groupTarget}+ people</span>
+                            <span className="text-[9px] font-bold tabular-nums" style={{ color: "var(--emerald)" }}>{r.groupWindowMins}m</span>
+                          </div>
                         )}
                       </div>
 
@@ -822,18 +829,15 @@ export default function HomePage() {
                         <h3 className="text-[16px] font-extrabold tracking-[-0.02em]" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>{r.name}</h3>
                         {/* Deal info — only when restaurant has a deal configured */}
                         {r.groupTarget > 0 && r.groupDiscount > 0 && (() => {
-                          const spotsNeeded = r.groupTarget;
-                          const discountPct = r.groupDiscount;
-                          const liveMembers = r.livePools.totalMembers;
-                          const liveSize = spotsNeeded;
+                          const firstTier = r.tiers.length > 0 ? r.tiers[0] : { min: r.groupTarget, discount: r.groupDiscount };
                           const hasLive = r.livePools.count > 0;
                           return hasLive ? (
                           <p className="text-[10px] font-medium mt-1" style={{ color: "var(--text-muted)" }}>
-                            {discountPct}% off · {r.livePools.count} {r.livePools.count === 1 ? "group" : "groups"} active
+                            {firstTier.discount}% off &middot; {r.livePools.count} {r.livePools.count === 1 ? "group" : "groups"} active
                           </p>
                           ) : (
                           <p className="text-[10px] font-medium mt-1.5" style={{ color: "var(--text-muted)" }}>
-                            {discountPct}% off with 3+ people
+                            {firstTier.discount}% off with {firstTier.min}+ people
                           </p>
                           );
                         })()}
