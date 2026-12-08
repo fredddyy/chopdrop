@@ -204,7 +204,7 @@ export default function StorePage() {
   useEffect(() => {
     if (!store) return;
     const productIds = store.products.map((p: { id: string }) => p.id);
-    if (productIds.length === 0) return;
+    if (productIds.length === 0) { setPoolsLoaded(true); return; }
     Promise.all(
       productIds.slice(0, 10).map((pid: string) =>
         fetch(`/api/pools?productId=${pid}`).then(r => r.json()).catch(() => ({ success: false }))
