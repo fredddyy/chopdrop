@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { User } from "lucide-react";
 import { useCart } from "@/lib/cart";
@@ -165,6 +165,7 @@ function StoreTabBar({ tabs, active, onChange }: { tabs: string[]; active: strin
 export default function StorePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [store, setStore] = useState<StoreDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -225,6 +226,25 @@ export default function StorePage() {
       setPoolsLoaded(true);
     });
   }, [store]);
+
+  // Handle Paystack return — verify commitment
+  useEffect(() => {
+    const commitRef = searchParams.get("commitment_ref");
+    if (!commitRef) return;
+    // Find the group order for this store and verify
+    fetch(`/api/group-orders?restaurantId=${id}`)
+      .then(r => r.json())
+      .then(d => {
+        if (d.success && d.data?.id) {
+          return fetch(`/api/group-orders/${d.data.id}/verify-commitment?reference=${commitRef}`);
+        }
+      })
+      .then(() => {
+        setAddedToast("Commitment confirmed! Waiting for others to join.");
+        window.history.replaceState({}, "", window.location.pathname);
+      })
+      .catch(() => {});
+  }, [searchParams, id]);
 
   if (loading) {
     return (
@@ -640,34 +660,25 @@ export default function StorePage() {
                     <span className="text-[15px] font-extrabold tabular-nums leading-none" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>{fp(soloTotal)}</span>
                   </button>
                   <button type="button" onClick={async () => {
-                    // Check if there's an active group buy at this store the user can join
                     try {
-                      const res = await fetch(`/api/group-orders?restaurantId=${id}`);
-                      const d = await res.json();
-                      if (d.success && d.data && d.data.id) {
-                        // Active group buy exists — commit to it
-                        const commitRes = await fetch("/api/group-orders/commit", {
-                          method: "POST",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({ groupOrderId: d.data.id }),
-                        });
-                        const commitData = await commitRes.json();
-                        if (commitData.success) {
-                          window.location.href = commitData.data.authorizationUrl;
-                          return;
-                        }
-                        if (commitData.error) { setAddedToast(commitData.error); return; }
+                      const res = await fetch("/api/group-orders/commit", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ restaurantId: id }),
+                      });
+                      const data = await res.json();
+                      if (data.success) {
+                        window.location.href = data.data.authorizationUrl;
+                      } else {
+                        setAddedToast(data.error || "Something went wrong");
                       }
-                      // No active group buy — start one (need a gang)
-                      // For now, redirect to group page to start from there
-                      setAddedToast("Join a group first to start a group buy");
                     } catch {
                       setAddedToast("Couldn\u2019t connect. Try again.");
                     }
                   }}
                     className="flex-[1.4] h-[50px] rounded-[12px] flex flex-col items-center justify-center text-white press-feedback"
                     style={{ background: "var(--coral)" }}>
-                    <span className="text-[11px] font-medium" style={{ opacity: 0.8 }}>Commit {"\u20A6"}1,000</span>
+                    <span className="text-[11px] font-medium" style={{ opacity: 0.8 }}>Join &amp; save</span>
                     <span className="text-[15px] font-extrabold tabular-nums leading-none" style={{ fontFamily: "'Bricolage Grotesque', sans-serif" }}>{fp(groupTotal)}</span>
                   </button>
                 </div>

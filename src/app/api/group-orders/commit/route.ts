@@ -93,7 +93,87 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  // ═══ MODE 2: Commit to an existing group buy ═══
+  // ═══ MODE 2: Start a store-level group buy (no gang needed) ═══
+  if (restaurantId && !gangId && !groupOrderId) {
+    const restaurant = await prisma.restaurant.findUnique({
+      where: { id: restaurantId },
+      select: { id: true, name: true, groupWindowMins: true },
+    });
+    if (!restaurant) return NextResponse.json({ success: false, error: "Store not found" }, { status: 404 });
+
+    // Check if there's already an active group buy at this store (join it instead)
+    const existing = await prisma.groupOrder.findFirst({
+      where: { restaurantId, status: "OPEN", deadline: { gt: new Date() } },
+    });
+    if (existing) {
+      // Auto-join the existing one
+      let member = await prisma.groupOrderMember.findUnique({
+        where: { groupOrderId_userId: { groupOrderId: existing.id, userId: user.id } },
+      });
+      if (member?.commitmentPaid) {
+        return NextResponse.json({ success: false, error: "You've already committed to this store's group buy" }, { status: 400 });
+      }
+      const commitRef = `commit_${existing.inviteCode}_${user.id.slice(0, 6)}_${Date.now()}`;
+      if (!member) {
+        member = await prisma.groupOrderMember.create({
+          data: { groupOrderId: existing.id, userId: user.id, commitmentRef: commitRef },
+        });
+      } else {
+        await prisma.groupOrderMember.update({
+          where: { id: member.id },
+          data: { commitmentRef: commitRef },
+        });
+      }
+      const callbackUrl = `${origin}/store/${restaurantId}?commitment_ref=${commitRef}`;
+      const paystack = await initializeTransaction({
+        email: user.email, amount: COMMITMENT_FEE, reference: commitRef, callbackUrl,
+      });
+      return NextResponse.json({
+        success: true,
+        data: { groupOrderId: existing.id, authorizationUrl: paystack.data.authorization_url, reference: commitRef },
+      });
+    }
+
+    // No active buy — create a new store-level group buy
+    const inviteCode = nanoid(6).toUpperCase();
+    const windowMins = restaurant.groupWindowMins || GROUP_WINDOW_MINS;
+    const deadline = new Date(Date.now() + windowMins * 60 * 1000);
+    const commitRef = `commit_${inviteCode}_${user.id.slice(0, 6)}_${Date.now()}`;
+
+    const result = await prisma.$transaction(async (tx) => {
+      const groupOrder = await tx.groupOrder.create({
+        data: {
+          restaurantId,
+          coordinatorId: user.id,
+          inviteCode,
+          deadline,
+          minSize: 3,
+          status: "OPEN",
+        },
+      });
+      await tx.groupOrderMember.create({
+        data: { groupOrderId: groupOrder.id, userId: user.id, commitmentRef: commitRef },
+      });
+      return groupOrder;
+    });
+
+    const callbackUrl = `${origin}/store/${restaurantId}?commitment_ref=${commitRef}`;
+    const paystack = await initializeTransaction({
+      email: user.email, amount: COMMITMENT_FEE, reference: commitRef, callbackUrl,
+    });
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        groupOrderId: result.id,
+        inviteCode: result.inviteCode,
+        authorizationUrl: paystack.data.authorization_url,
+        reference: commitRef,
+      },
+    });
+  }
+
+  // ═══ MODE 3: Commit to an existing group buy by ID ═══
   if (groupOrderId) {
     const groupOrder = await prisma.groupOrder.findUnique({
       where: { id: groupOrderId },
@@ -148,5 +228,5 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  return NextResponse.json({ success: false, error: "Provide gangId + restaurantId (to start) or groupOrderId (to join)" }, { status: 400 });
+  return NextResponse.json({ success: false, error: "Provide restaurantId (to start/join a store buy), gangId + restaurantId (gang buy), or groupOrderId (join existing)" }, { status: 400 });
 }
