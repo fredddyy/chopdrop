@@ -438,7 +438,10 @@ export default function StorePage() {
                 {hasPool && poolDeadline > 0 ? (
                   <GroupCountdown deadline={poolDeadline} />
                 ) : (
-                  <StaticCountdown mins={windowMins} />
+                  <span className="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full" style={{ background: "var(--card)", color: "var(--text-secondary)", border: "1px solid var(--border)" }}>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>
+                    {windowMins} min left
+                  </span>
                 )}
               </div>
             </div>
