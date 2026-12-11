@@ -948,7 +948,7 @@ export default function StorePage() {
                   {[
                     { num: "1", text: `You pay ${"\u20A6"}1,000 commitment fee now`, sub: "This reserves your spot and starts the timer" },
                     { num: "2", text: `Other shoppers commit within ${store.groupWindowMins || 25} minutes`, sub: `Need ${firstTier.min}+ people to unlock ${firstTier.discount}% off` },
-                    { num: "3", text: "Timer ends, discount is locked", sub: "If enough people join, everyone gets the discount" },
+                    { num: "3", text: "Timer ends, discount is locked", sub: "When enough people join, everyone gets the discount" },
                     { num: "4", text: "You come back and order your food", sub: `Your ${"\u20A6"}1,000 is credited toward your meal` },
                   ].map((step) => (
                     <div key={step.num} className="flex items-start gap-3">
@@ -967,7 +967,7 @@ export default function StorePage() {
                 {subtotal > 0 && (
                   <div className="rounded-[12px] p-3.5 mb-5" style={{ background: "var(--emerald-soft)" }}>
                     <div className="flex items-center justify-between">
-                      <span className="text-[12px] font-bold" style={{ color: "var(--emerald)" }}>If {firstTier.min}+ people join</span>
+                      <span className="text-[12px] font-bold" style={{ color: "var(--emerald)" }}>When {firstTier.min}+ people join</span>
                       <span className="text-[14px] font-extrabold tabular-nums" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--emerald)" }}>
                         You save {fp(savings)}
                       </span>
@@ -980,7 +980,7 @@ export default function StorePage() {
 
                 {/* What if it doesn't fill */}
                 <p className="text-[11px] mb-5" style={{ color: "var(--text-muted)" }}>
-                  If not enough people join, your {"\u20A6"}1,000 is fully refunded.
+                  When not enough people join, your {"\u20A6"}1,000 is fully refunded.
                 </p>
 
                 {/* Commit CTA */}
