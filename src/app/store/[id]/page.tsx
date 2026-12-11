@@ -442,13 +442,19 @@ export default function StorePage() {
                 )}
               </div>
             </div>
+            {/* Separator */}
+            <div className="my-3" style={{ height: "1px", background: "var(--border)" }} />
             {/* Status + price */}
-            <div className="flex items-center justify-between mt-2.5">
+            <div className="flex items-center justify-between">
               <div>
                 <p className="text-[13px] font-bold" style={{ color: hasPool ? "var(--emerald)" : "var(--text)" }}>
-                  {!hasPool ? "Start group buy" : "Join group"}
+                  {!hasPool
+                    ? `${minPeople} spots left to unlock ${discount}% off`
+                    : members < minPeople
+                      ? `${minPeople - members} spot${minPeople - members === 1 ? "" : "s"} left to unlock ${discount}% off`
+                      : `${discount}% off unlocked`}
                 </p>
-                <p className="text-[10px] font-medium mt-0.5" style={{ color: "var(--text-muted)" }}>minimum of {minPeople} people needed</p>
+                <p className="text-[10px] font-medium mt-0.5" style={{ color: "var(--text-muted)" }}>{"\u20A6"}1,000 commitment credited to your meal</p>
               </div>
               {cartSubtotal > 0 ? (
                 <p className="text-[16px] font-extrabold tabular-nums leading-none shrink-0" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>{fp(groupPrice)}</p>
