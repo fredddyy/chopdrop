@@ -34,8 +34,10 @@ export async function POST(
   });
 
   if (!group) return NextResponse.json({ success: false, error: "Group not found" }, { status: 404 });
-  if (group.status !== "OPEN") return NextResponse.json({ success: false, error: "Group is closed" }, { status: 400 });
-  if (group.deadline < new Date()) return NextResponse.json({ success: false, error: "Group has expired" }, { status: 400 });
+  // CLOSED = timer expired, tier met, members can now order
+  // OPEN = timer still running (commitments only, no food orders yet)
+  if (group.status === "OPEN") return NextResponse.json({ success: false, error: "Timer is still running. Wait for it to end before ordering." }, { status: 400 });
+  if (group.status !== "CLOSED") return NextResponse.json({ success: false, error: "This group buy is no longer accepting orders" }, { status: 400 });
 
   const member = group.members.find(m => m.userId === user.id);
   if (!member) return NextResponse.json({ success: false, error: "You're not in this group. Join first." }, { status: 400 });

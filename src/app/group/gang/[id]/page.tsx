@@ -126,6 +126,16 @@ function GangDetailInner() {
     verify();
   }, [searchParams, groupBuys, loadData]);
 
+  // Auto-close expired OPEN group buys
+  useEffect(() => {
+    const expiredOpen = groupBuys.find(b => b.status === "OPEN" && new Date(b.deadline) <= new Date());
+    if (!expiredOpen) return;
+    fetch(`/api/group-orders/${expiredOpen.id}/close`, { method: "POST" })
+      .then(r => r.json())
+      .then(d => { if (d.success) loadData(); })
+      .catch(() => {});
+  }, [groupBuys, loadData]);
+
   // Open store picker
   function openStorePicker() {
     setStorePickerOpen(true);
@@ -199,7 +209,8 @@ function GangDetailInner() {
   }
 
 
-  const activeBuys = groupBuys.filter((b) => b.status === "OPEN" && new Date(b.deadline) > new Date());
+  // Show OPEN (timer running) and CLOSED (timer done, ordering phase) buys
+  const activeBuys = groupBuys.filter((b) => b.status === "OPEN" || b.status === "CLOSED");
 
   if (loading) {
     return (
@@ -345,9 +356,9 @@ function GangDetailInner() {
 
               {/* Tracker card */}
               <div className="rounded-[16px] overflow-hidden" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
-              <div className="px-4 py-2.5" style={{ background: activeBuy ? "var(--emerald)" : "var(--coral)" }}>
+              <div className="px-4 py-2.5" style={{ background: activeBuy ? (activeBuy.status === "CLOSED" ? "var(--emerald)" : "var(--coral)") : "var(--coral)" }}>
                 <p className="text-[10px] font-extrabold uppercase tracking-[0.15em]" style={{ color: "white" }}>
-                  {activeBuy ? "Discount progress" : "Discount Unlock Tracker"}
+                  {!activeBuy ? "Discount Unlock Tracker" : activeBuy.status === "CLOSED" ? `${commitments} joined \u2014 ${currentTierDiscount}% off locked` : "Commitments open"}
                 </p>
               </div>
 
@@ -455,11 +466,15 @@ function GangDetailInner() {
           );
         })()}
 
-        {/* ── Action button ── */}
+        {/* ── Action button — 5 states ── */}
         {(() => {
           const activeBuy = activeBuys.length > 0 ? activeBuys[0] : null;
+          const isTimerDone = activeBuy ? new Date(activeBuy.deadline) <= new Date() : false;
+          const isClosed = activeBuy?.status === "CLOSED";
+          const discount = activeBuy?.currentDiscount || 0;
+
+          // State 1: No active buy → Start one
           if (!activeBuy) {
-            // No active buy → Start one
             return (
               <button
                 type="button"
@@ -473,8 +488,9 @@ function GangDetailInner() {
               </button>
             );
           }
-          if (!activeBuy.myCommitment) {
-            // Active buy, user hasn't committed → Commit
+
+          // State 2: Timer running, user hasn't committed → Commit
+          if (!isTimerDone && !activeBuy.myCommitment) {
             return (
               <button
                 type="button"
@@ -488,27 +504,57 @@ function GangDetailInner() {
               </button>
             );
           }
-          // User has committed → Order now with discount
-          const discount = activeBuy.currentDiscount || 0;
+
+          // State 3: Timer running, user committed → Waiting
+          if (!isTimerDone && activeBuy.myCommitment) {
+            return (
+              <div className="rounded-[12px] p-4 mb-5 text-center card-enter card-enter-4" style={{ background: "var(--emerald-soft)", border: "1px solid var(--emerald)" }}>
+                <p className="text-[14px] font-bold" style={{ color: "var(--emerald)" }}>
+                  You&apos;re in! Waiting for timer to end...
+                </p>
+                <p className="text-[11px] mt-1" style={{ color: "var(--text-secondary)" }}>
+                  {activeBuy.paidMemberCount} {activeBuy.paidMemberCount === 1 ? "person" : "people"} committed so far &middot; {discount > 0 ? `${discount}% off` : "need more people"}
+                </p>
+              </div>
+            );
+          }
+
+          // State 4: Timer done, tier met (CLOSED), user committed → Order now
+          if ((isTimerDone || isClosed) && activeBuy.myCommitment && discount > 0) {
+            return (
+              <button
+                type="button"
+                onClick={() => {
+                  localStorage.setItem("chopdrop-active-group-buy", JSON.stringify({
+                    groupOrderId: activeBuy.id,
+                    inviteCode: activeBuy.inviteCode,
+                    discount,
+                    commitmentPaid: true,
+                    deliveryAddress: activeBuy.deliveryAddress,
+                  }));
+                  router.push(`/store/${activeBuy.id}`);
+                }}
+                className="w-full h-[50px] rounded-[12px] flex items-center justify-between px-5 text-[15px] font-bold text-white press-feedback mb-5 card-enter card-enter-4"
+                style={{ background: "var(--coral)" }}
+              >
+                <span>Order from {activeBuy.restaurantName} &mdash; {discount}% off</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+              </button>
+            );
+          }
+
+          // State 5: Timer done, tier NOT met or not committed → show result
           return (
-            <button
-              type="button"
-              onClick={() => {
-                localStorage.setItem("chopdrop-active-group-buy", JSON.stringify({
-                  groupOrderId: activeBuy.id,
-                  inviteCode: activeBuy.inviteCode,
-                  discount,
-                  commitmentPaid: true,
-                  deliveryAddress: activeBuy.deliveryAddress,
-                }));
-                router.push("/home");
-              }}
-              className="w-full h-[50px] rounded-[12px] flex items-center justify-between px-5 text-[15px] font-bold text-white press-feedback mb-5 card-enter card-enter-4"
-              style={{ background: "var(--coral)" }}
-            >
-              <span>Order now{discount > 0 ? ` \u2014 ${discount}% off` : ""}</span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
-            </button>
+            <div className="rounded-[12px] p-4 mb-5 text-center card-enter card-enter-4" style={{ background: "var(--coral-soft)" }}>
+              <p className="text-[14px] font-bold" style={{ color: "var(--coral)" }}>
+                {discount === 0 ? "Not enough people joined" : "Timer ended"}
+              </p>
+              <p className="text-[11px] mt-1" style={{ color: "var(--text-secondary)" }}>
+                {discount === 0
+                  ? `Only ${activeBuy.paidMemberCount} committed. Commitment fees will be refunded.`
+                  : "You didn\u2019t commit to this group buy"}
+              </p>
+            </div>
           );
         })()}
 
