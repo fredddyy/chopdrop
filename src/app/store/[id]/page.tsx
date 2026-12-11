@@ -171,6 +171,8 @@ export default function StorePage() {
   const [error, setError] = useState(false);
   const [activeTab, setActiveTab] = useState("");
   const [addedToast, setAddedToast] = useState("");
+  const [commitSheetOpen, setCommitSheetOpen] = useState(false);
+  const [commitLoading, setCommitLoading] = useState(false);
   const [menuSearch, setMenuSearch] = useState("");
   const [selectedItem, setSelectedItem] = useState<Product | null>(null);
   const touchStartX = useRef(0);
@@ -659,23 +661,7 @@ export default function StorePage() {
                     <span className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>Buy alone</span>
                     <span className="text-[15px] font-extrabold tabular-nums leading-none" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>{fp(soloTotal)}</span>
                   </button>
-                  <button type="button" onClick={async () => {
-                    try {
-                      const res = await fetch("/api/group-orders/commit", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ restaurantId: id }),
-                      });
-                      const data = await res.json();
-                      if (data.success) {
-                        window.location.href = data.data.authorizationUrl;
-                      } else {
-                        setAddedToast(data.error || "Something went wrong");
-                      }
-                    } catch {
-                      setAddedToast("Couldn\u2019t connect. Try again.");
-                    }
-                  }}
+                  <button type="button" onClick={() => setCommitSheetOpen(true)}
                     className="flex-[1.4] h-[50px] rounded-[12px] flex flex-col items-center justify-center text-white press-feedback"
                     style={{ background: "var(--coral)" }}>
                     <span className="text-[11px] font-medium" style={{ opacity: 0.8 }}>Join &amp; save</span>
@@ -925,6 +911,114 @@ export default function StorePage() {
           </div>
         </div>
       )}
+
+      {/* ═══ Commitment confirmation sheet ═══ */}
+      {commitSheetOpen && store && (() => {
+        const tiers = parseStoreTiers(store.groupTiers);
+        const firstTier = tiers.length > 0 ? tiers[0] : { min: store.groupTarget || 3, discount: store.groupDiscount };
+        const storeItems = cart.items.filter(i => i.restaurantId === id || i.restaurantName === store.name);
+        const subtotal = storeItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
+        const discountedTotal = Math.round(subtotal * (1 - firstTier.discount / 100));
+        const savings = subtotal - discountedTotal;
+
+        return (
+          <div className="fixed inset-0 z-[70]" style={{ background: "rgba(0,0,0,0.4)" }}>
+            <div
+              className="absolute bottom-0 left-0 right-0 max-w-[428px] mx-auto rounded-t-[20px] sheet-enter"
+              style={{ background: "var(--bg)" }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex justify-center pt-3 pb-1">
+                <div className="w-[36px] h-[4px] rounded-full" style={{ background: "var(--border)" }} />
+              </div>
+
+              <div className="px-5 pb-8">
+                {/* Header */}
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-[18px] font-extrabold" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>
+                    How group buy works
+                  </h2>
+                  <button type="button" onClick={() => setCommitSheetOpen(false)} className="w-[32px] h-[32px] rounded-full flex items-center justify-center press-feedback" style={{ background: "var(--sand)" }} aria-label="Close">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text)" strokeWidth="2.5" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                  </button>
+                </div>
+
+                {/* Steps */}
+                <div className="flex flex-col gap-3 mb-5">
+                  {[
+                    { num: "1", text: `You pay ${"\u20A6"}1,000 commitment fee now`, sub: "This reserves your spot and starts the timer" },
+                    { num: "2", text: `Other shoppers commit within ${store.groupWindowMins || 25} minutes`, sub: `Need ${firstTier.min}+ people to unlock ${firstTier.discount}% off` },
+                    { num: "3", text: "Timer ends, discount is locked", sub: "If enough people join, everyone gets the discount" },
+                    { num: "4", text: "You come back and order your food", sub: `Your ${"\u20A6"}1,000 is credited toward your meal` },
+                  ].map((step) => (
+                    <div key={step.num} className="flex items-start gap-3">
+                      <div className="w-[28px] h-[28px] rounded-full flex items-center justify-center shrink-0 text-[12px] font-extrabold" style={{ background: "var(--coral-soft)", color: "var(--coral)" }}>
+                        {step.num}
+                      </div>
+                      <div className="pt-0.5">
+                        <p className="text-[13px] font-bold" style={{ color: "var(--text)" }}>{step.text}</p>
+                        <p className="text-[11px] mt-0.5" style={{ color: "var(--text-muted)" }}>{step.sub}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Savings preview */}
+                {subtotal > 0 && (
+                  <div className="rounded-[12px] p-3.5 mb-5" style={{ background: "var(--emerald-soft)" }}>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[12px] font-bold" style={{ color: "var(--emerald)" }}>If {firstTier.min}+ people join</span>
+                      <span className="text-[14px] font-extrabold tabular-nums" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--emerald)" }}>
+                        You save {fp(savings)}
+                      </span>
+                    </div>
+                    <p className="text-[10px] mt-1" style={{ color: "var(--text-muted)" }}>
+                      {fp(subtotal)} &rarr; {fp(discountedTotal)} &middot; {firstTier.discount}% off
+                    </p>
+                  </div>
+                )}
+
+                {/* What if it doesn't fill */}
+                <p className="text-[11px] mb-5" style={{ color: "var(--text-muted)" }}>
+                  If not enough people join, your {"\u20A6"}1,000 is fully refunded.
+                </p>
+
+                {/* Commit CTA */}
+                <button
+                  type="button"
+                  disabled={commitLoading}
+                  onClick={async () => {
+                    setCommitLoading(true);
+                    try {
+                      const res = await fetch("/api/group-orders/commit", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ restaurantId: id }),
+                      });
+                      const data = await res.json();
+                      if (data.success) {
+                        window.location.href = data.data.authorizationUrl;
+                      } else {
+                        setAddedToast(data.error || "Something went wrong");
+                        setCommitSheetOpen(false);
+                      }
+                    } catch {
+                      setAddedToast("Couldn\u2019t connect. Try again.");
+                      setCommitSheetOpen(false);
+                    }
+                    setCommitLoading(false);
+                  }}
+                  className="w-full h-[50px] rounded-[12px] flex items-center justify-between px-5 text-[15px] font-bold text-white press-feedback disabled:opacity-50"
+                  style={{ background: "var(--coral)" }}
+                >
+                  <span>{commitLoading ? "Connecting\u2026" : "Pay \u20A61,000 commitment"}</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       <BottomNav />
     </main>
