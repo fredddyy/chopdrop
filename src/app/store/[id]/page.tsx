@@ -639,15 +639,35 @@ export default function StorePage() {
                     <span className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>Buy alone</span>
                     <span className="text-[15px] font-extrabold tabular-nums leading-none" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>{fp(soloTotal)}</span>
                   </button>
-                  <button type="button" onClick={() => {
-                    cart.setCheckoutMode(store.id, "group");
-                    cart.setCheckoutMode(store.name, "group");
-                    try { localStorage.setItem("chopdrop-group-size", "3"); } catch {}
-                    router.push("/cart");
+                  <button type="button" onClick={async () => {
+                    // Check if there's an active group buy at this store the user can join
+                    try {
+                      const res = await fetch(`/api/group-orders?restaurantId=${id}`);
+                      const d = await res.json();
+                      if (d.success && d.data && d.data.id) {
+                        // Active group buy exists — commit to it
+                        const commitRes = await fetch("/api/group-orders/commit", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ groupOrderId: d.data.id }),
+                        });
+                        const commitData = await commitRes.json();
+                        if (commitData.success) {
+                          window.location.href = commitData.data.authorizationUrl;
+                          return;
+                        }
+                        if (commitData.error) { setAddedToast(commitData.error); return; }
+                      }
+                      // No active group buy — start one (need a gang)
+                      // For now, redirect to group page to start from there
+                      setAddedToast("Join a group first to start a group buy");
+                    } catch {
+                      setAddedToast("Couldn\u2019t connect. Try again.");
+                    }
                   }}
                     className="flex-[1.4] h-[50px] rounded-[12px] flex flex-col items-center justify-center text-white press-feedback"
                     style={{ background: "var(--coral)" }}>
-                    <span className="text-[11px] font-medium" style={{ opacity: 0.8 }}>Join &amp; save</span>
+                    <span className="text-[11px] font-medium" style={{ opacity: 0.8 }}>Commit {"\u20A6"}1,000</span>
                     <span className="text-[15px] font-extrabold tabular-nums leading-none" style={{ fontFamily: "'Bricolage Grotesque', sans-serif" }}>{fp(groupTotal)}</span>
                   </button>
                 </div>
