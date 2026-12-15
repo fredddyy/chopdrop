@@ -442,6 +442,7 @@ export default function StorePage() {
         const storeCartItems = cart.items.filter(ci => ci.restaurantId === id || ci.restaurantName === store.name);
         const cartSubtotal = storeCartItems.reduce((s, ci) => s + ci.price * ci.quantity, 0);
         const groupPrice = cartSubtotal > 0 ? Math.round(cartSubtotal * (1 - discount / 100)) : 0;
+        const groupDeliveryFee = Math.round((store.deliveryFee || 50000) * (store.groupDeliveryPct || 25) / 100);
         const AVATAR_BG = ["#E84C3D", "#F39C12", "#3498DB", "#1ABC9C", "#9B59B6"];
         const poolDeadline = activePool?.deadline ? new Date(activePool.deadline).getTime() : 0;
         return (
@@ -500,7 +501,7 @@ export default function StorePage() {
                 <p className="text-[13px] font-bold" style={{ color: members >= minPeople ? "var(--emerald)" : "var(--text)" }}>
                   {members >= minPeople
                     ? `${discount}% off unlocked`
-                    : `${minPeople} people = ${discount}% off + cheaper delivery`}
+                    : `${minPeople} people = ${discount}% off + ${"\u20A6"}${(groupDeliveryFee / 100).toLocaleString()} delivery`}
                 </p>
               </div>
               {cartSubtotal > 0 ? (
