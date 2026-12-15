@@ -260,7 +260,18 @@ export default function HomePage() {
       .then(d => {
         if (d.success) {
           setActiveOrders(d.data.activeOrders);
-          setInactiveRestaurants(d.data.inactiveRestaurants);
+          // Merge active order restaurants into inactive list so all show as full-width cards
+          const activeAsInactive = (d.data.activeOrders || []).map((ao: ActiveOrder) => ({
+            id: ao.restaurantId, name: ao.restaurantName, imageUrl: ao.restaurantImage,
+            bannerUrl: ao.restaurantBanner, address: ao.restaurantAddress, hasBanner: !!ao.restaurantBanner,
+            groupTarget: ao.tiers?.[0]?.min || 3, groupDiscount: ao.tiers?.[0]?.discount || ao.currentDiscount || 0,
+            groupWindowMins: 25, groupDealCount: 1, recentOrderCount: 0, recentOrderNames: [],
+            tiers: ao.tiers || [], rating: 0,
+            livePools: { count: 1, totalMembers: ao.memberCount, totalSize: ao.tiers?.[0]?.min || 3, bestFill: ao.memberCount, memberNames: ao.memberNames || [], memberAvatars: [], earliestDeadline: ao.deadline, pools: [{ minSize: ao.tiers?.[0]?.min || 3, memberCount: ao.memberCount, memberNames: ao.memberNames || [], memberAvatars: [], deadline: ao.deadline }] },
+          }));
+          const inactiveIds = new Set((d.data.inactiveRestaurants || []).map((r: InactiveRestaurant) => r.id));
+          const merged = [...(d.data.inactiveRestaurants || []), ...activeAsInactive.filter((r: InactiveRestaurant) => !inactiveIds.has(r.id))];
+          setInactiveRestaurants(merged);
           setDealItems(d.data.dealItems || []);
           setTotalActive(d.data.totalActive);
           setWeeklyOrderCount(d.data.weeklyOrderCount || 0);
@@ -296,8 +307,6 @@ export default function HomePage() {
   return (
     <main className="flex-1 max-w-[428px] mx-auto w-full pb-24" style={{ background: "var(--bg)" }}>
 
-      {/* ── Group buy discount banner ── */}
-      <GroupBuyBanner />
 
       {/* ── Header ── */}
       <header className="px-5 pt-3 pb-2">
@@ -866,7 +875,8 @@ export default function HomePage() {
           )}
 
           {/* ═══ RESTAURANTS BELOW ACTIVE ORDERS — compact grid ═══ */}
-          {!isItemView && activeOrders.length > 0 && inactiveRestaurants.length > 0 && (
+          {/* 2-column grid hidden — all stores show as full-width cards above */}
+          {false && !isItemView && activeOrders.length > 0 && inactiveRestaurants.length > 0 && (
             <div className="px-5 mt-6">
               <h2 className="text-[14px] font-extrabold mb-3" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>
                 Start a new order
