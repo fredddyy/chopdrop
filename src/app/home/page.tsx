@@ -640,8 +640,8 @@ export default function HomePage() {
               )}
             </div>
           )}
-          {/* ═══ LIVE ORDERS — restaurants with active group orders ═══ */}
-          {!isItemView && activeOrders.length > 0 && (
+          {/* ═══ LIVE ORDERS — removed, group buys managed in Group tab ═══ */}
+          {false && !isItemView && activeOrders.length > 0 && (
             <div className="px-5 pt-4">
               <div className="flex items-center gap-2 mb-4">
                 <span className="relative flex h-2.5 w-2.5">
@@ -746,8 +746,8 @@ export default function HomePage() {
             </div>
           )}
 
-          {/* ═══ COLD START — social proof + zero-risk + price stories ═══ */}
-          {!isItemView && activeOrders.length === 0 && inactiveRestaurants.length > 0 && (
+          {/* ═══ STORES — always show full-width store cards ═══ */}
+          {!isItemView && inactiveRestaurants.length > 0 && (
             <div className="px-5 pt-4">
 
               {/* Restaurant cards — Chowdeck DNA + group buying identity */}
