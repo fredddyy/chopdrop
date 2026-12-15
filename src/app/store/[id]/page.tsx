@@ -478,7 +478,6 @@ export default function StorePage() {
                     ? `${discount}% off unlocked`
                     : `${minPeople} people = ${discount}% off`}
                 </p>
-                <p className="text-[10px] font-medium mt-0.5" style={{ color: "var(--text-muted)" }}>Free delivery &middot; {"\u20A6"}1k commitment credited</p>
               </div>
               {cartSubtotal > 0 ? (
                 <p className="text-[16px] font-extrabold tabular-nums leading-none shrink-0" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>{fp(groupPrice)}</p>
