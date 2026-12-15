@@ -270,7 +270,7 @@ export default function HomePage() {
             livePools: { count: 1, totalMembers: ao.memberCount, totalSize: ao.tiers?.[0]?.min || 3, bestFill: ao.memberCount, memberNames: ao.memberNames || [], memberAvatars: [], earliestDeadline: ao.deadline, pools: [{ minSize: ao.tiers?.[0]?.min || 3, memberCount: ao.memberCount, memberNames: ao.memberNames || [], memberAvatars: [], deadline: ao.deadline }] },
           }));
           const inactiveIds = new Set((d.data.inactiveRestaurants || []).map((r: InactiveRestaurant) => r.id));
-          const merged = [...(d.data.inactiveRestaurants || []), ...activeAsInactive.filter((r: InactiveRestaurant) => !inactiveIds.has(r.id))];
+          const merged = [...activeAsInactive.filter((r: InactiveRestaurant) => !inactiveIds.has(r.id)), ...(d.data.inactiveRestaurants || [])];
           setInactiveRestaurants(merged);
           setDealItems(d.data.dealItems || []);
           setTotalActive(d.data.totalActive);
