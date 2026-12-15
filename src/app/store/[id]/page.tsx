@@ -430,7 +430,7 @@ export default function StorePage() {
             </div>
             <button type="button" onClick={() => setHowItWorksOpen(!howItWorksOpen)} className="text-[10px] font-bold press-feedback" style={{ color: "var(--coral)" }}>How?</button>
           </div>
-          <p className="text-[11px] mb-2.5" style={{ color: "var(--text-muted)" }}>{minPeople} people = {discount}% off &middot; free delivery &middot; {windowMins}min window</p>
+          <p className="text-[11px] mb-2.5" style={{ color: "var(--text-muted)" }}>Minimum of {minPeople} people needed &middot; {discount}% off &middot; {windowMins}min window</p>
 
           {/* Card */}
           <div className="rounded-[16px] p-4" style={{ background: "var(--sand)" }}>
@@ -496,11 +496,9 @@ export default function StorePage() {
                 <p className="text-[13px] font-bold" style={{ color: members >= minPeople ? "var(--emerald)" : "var(--text)" }}>
                   {members >= minPeople
                     ? `${discount}% off unlocked`
-                    : members > 0
-                      ? `${minPeople - members} more to unlock ${discount}% off`
-                      : `${minPeople} spots to unlock ${discount}% off`}
+                    : `${minPeople} people = ${discount}% off`}
                 </p>
-                <p className="text-[10px] font-medium mt-0.5" style={{ color: "var(--text-muted)" }}>{"\u20A6"}1,000 commitment credited to your meal</p>
+                <p className="text-[10px] font-medium mt-0.5" style={{ color: "var(--text-muted)" }}>Free delivery &middot; {"\u20A6"}1k commitment credited</p>
               </div>
               {cartSubtotal > 0 ? (
                 <p className="text-[16px] font-extrabold tabular-nums leading-none shrink-0" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>{fp(groupPrice)}</p>
