@@ -434,7 +434,7 @@ export default function StorePage() {
 
           {/* Card */}
           <div className="rounded-[16px] p-4" style={{ background: "var(--sand)" }}>
-            {/* Avatars row + timer */}
+            {/* Row 1: Avatars + timer */}
             <div className="flex items-center justify-between">
               <div className="flex items-center">
                 <div className="flex -space-x-2">
@@ -467,17 +467,38 @@ export default function StorePage() {
                 )}
               </div>
             </div>
-            {/* Separator */}
-            <div className="my-3" style={{ height: "1px", background: "var(--border)" }} />
-            {/* Status + price */}
-            <div className="flex items-center justify-between">
+
+            {/* Row 2: Progress bar */}
+            <div className="mt-2.5 mb-3">
+              <div className="h-[4px] rounded-full overflow-hidden" style={{ background: "var(--border)" }}>
+                <div
+                  className="h-full rounded-full"
+                  style={{
+                    width: `${Math.min(100, (members / minPeople) * 100)}%`,
+                    background: members >= minPeople ? "var(--emerald)" : members > 0 ? "#D4A24E" : "var(--border)",
+                    transition: "width 500ms cubic-bezier(0.16, 1, 0.3, 1)",
+                  }}
+                />
+              </div>
+              <div className="flex items-center justify-between mt-1">
+                <span className="text-[10px] font-bold tabular-nums" style={{ color: members >= minPeople ? "var(--emerald)" : "var(--text-muted)" }}>
+                  {members} of {minPeople} committed
+                </span>
+                {members >= minPeople && (
+                  <span className="text-[10px] font-extrabold" style={{ color: "var(--emerald)" }}>{discount}% unlocked</span>
+                )}
+              </div>
+            </div>
+
+            {/* Row 3: Status + price */}
+            <div className="flex items-center justify-between pt-3" style={{ borderTop: "1px solid var(--border)" }}>
               <div>
-                <p className="text-[13px] font-bold" style={{ color: hasPool ? "var(--emerald)" : "var(--text)" }}>
-                  {!hasPool
-                    ? `${minPeople} spots left to unlock ${discount}% off`
-                    : members < minPeople
-                      ? `${minPeople - members} spot${minPeople - members === 1 ? "" : "s"} left to unlock ${discount}% off`
-                      : `${discount}% off unlocked`}
+                <p className="text-[13px] font-bold" style={{ color: members >= minPeople ? "var(--emerald)" : "var(--text)" }}>
+                  {members >= minPeople
+                    ? `${discount}% off unlocked`
+                    : members > 0
+                      ? `${minPeople - members} more to unlock ${discount}% off`
+                      : `${minPeople} spots to unlock ${discount}% off`}
                 </p>
                 <p className="text-[10px] font-medium mt-0.5" style={{ color: "var(--text-muted)" }}>{"\u20A6"}1,000 commitment credited to your meal</p>
               </div>
