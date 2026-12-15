@@ -201,19 +201,27 @@ export default function StorePage() {
     return () => ctrl.abort();
   }, [id]);
 
-  // Fetch real pools for this store's products
+  // Fetch pools + active group orders for this store
   useEffect(() => {
     if (!store) return;
     const productIds = store.products.map((p: { id: string }) => p.id);
-    if (productIds.length === 0) { setPoolsLoaded(true); return; }
-    Promise.all(
-      productIds.slice(0, 10).map((pid: string) =>
-        fetch(`/api/pools?productId=${pid}`).then(r => r.json()).catch(() => ({ success: false }))
-      )
-    ).then((results) => {
+
+    // Fetch both old pools and new group orders in parallel
+    const poolFetches = productIds.length > 0
+      ? Promise.all(productIds.slice(0, 10).map((pid: string) =>
+          fetch(`/api/pools?productId=${pid}`).then(r => r.json()).catch(() => ({ success: false }))
+        ))
+      : Promise.resolve([]);
+
+    const groupOrderFetch = fetch(`/api/group-orders?restaurantId=${id}`)
+      .then(r => r.json()).catch(() => ({ success: false }));
+
+    Promise.all([poolFetches, groupOrderFetch]).then(([poolResults, goData]) => {
       const now = Date.now();
       const active: RealPool[] = [];
-      for (const r of results) {
+
+      // Old pool system
+      for (const r of poolResults as Array<{ success: boolean; data?: Array<{ id: string; memberCount: number; minSize: number; deadline: string; status: string; productId?: string; memberNames?: string[]; memberAvatars?: string[] }> }>) {
         if (r.success && r.data) {
           for (const p of r.data) {
             if (new Date(p.deadline).getTime() > now && p.status === "OPEN") {
@@ -222,10 +230,28 @@ export default function StorePage() {
           }
         }
       }
+
+      // New group order system — merge as a pool entry
+      if (goData.success && goData.data && goData.data.id) {
+        const go = goData.data;
+        if (new Date(go.deadline).getTime() > now && go.status === "OPEN") {
+          active.push({
+            id: go.id,
+            memberCount: go.paidMemberCount || go.memberCount || 0,
+            spotsLeft: (go.nextTier?.min || 3) - (go.paidMemberCount || 0),
+            deadline: go.deadline,
+            minSize: go.nextTier?.min || 3,
+            productId: "",
+            memberNames: go.memberNames || [],
+            memberAvatars: go.memberAvatars || [],
+          });
+        }
+      }
+
       setLivePools(active);
       setPoolsLoaded(true);
     });
-  }, [store]);
+  }, [store, id]);
 
   // Handle Paystack return — verify commitment
   useEffect(() => {
