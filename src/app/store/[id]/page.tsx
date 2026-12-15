@@ -430,7 +430,7 @@ export default function StorePage() {
             </div>
             <button type="button" onClick={() => setHowItWorksOpen(!howItWorksOpen)} className="text-[10px] font-bold press-feedback" style={{ color: "var(--coral)" }}>How?</button>
           </div>
-          <p className="text-[11px] mb-2.5" style={{ color: "var(--text-muted)" }}>Minimum of {minPeople} people needed &middot; {discount}% off &middot; {windowMins}min window</p>
+          <p className="text-[11px] mb-2.5" style={{ color: "var(--text-muted)" }}>{minPeople} people = {discount}% off &middot; free delivery &middot; {windowMins}min window</p>
 
           {/* Card */}
           <div className="rounded-[16px] p-4" style={{ background: "var(--sand)" }}>
