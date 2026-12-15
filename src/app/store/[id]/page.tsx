@@ -171,8 +171,6 @@ export default function StorePage() {
   const [error, setError] = useState(false);
   const [activeTab, setActiveTab] = useState("");
   const [addedToast, setAddedToast] = useState("");
-  const [commitSheetOpen, setCommitSheetOpen] = useState(false);
-  const [commitLoading, setCommitLoading] = useState(false);
   const [menuSearch, setMenuSearch] = useState("");
   const [selectedItem, setSelectedItem] = useState<Product | null>(null);
   const touchStartX = useRef(0);
@@ -646,8 +644,11 @@ export default function StorePage() {
         const storeItemCount = storeItems.reduce((s, i) => s + i.quantity, 0);
         const subtotal = storeItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
         const soloTotal = subtotal;
-        const groupTotal = Math.round(subtotal * (1 - (store.groupDiscount || 0) / 100));
+        const storeTiers = parseStoreTiers(store.groupTiers);
+        const firstTier = storeTiers.length > 0 ? storeTiers[0] : { min: store.groupTarget || 3, discount: store.groupDiscount };
+        const groupTotal = Math.round(subtotal * (1 - firstTier.discount / 100));
         const hasGroupDiscount = store.groupTarget > 0 && store.groupDiscount > 0;
+        const windowMins = store.groupWindowMins || 25;
         return (
           <div className="fixed bottom-[60px] left-0 right-0 z-40 px-5 pt-3 pb-3" style={{ background: "var(--bg)", borderTop: "1px solid var(--border)" }}>
             <div className="max-w-[480px] mx-auto">
@@ -659,7 +660,12 @@ export default function StorePage() {
                     <span className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>Buy alone</span>
                     <span className="text-[15px] font-extrabold tabular-nums leading-none" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>{fp(soloTotal)}</span>
                   </button>
-                  <button type="button" onClick={() => setCommitSheetOpen(true)}
+                  <button type="button" onClick={() => {
+                    cart.setCheckoutMode(store.id, "group");
+                    cart.setCheckoutMode(store.name, "group");
+                    localStorage.setItem("chopdrop-commit-store", JSON.stringify({ restaurantId: id, name: store.name, discount: firstTier.discount, minPeople: firstTier.min, windowMins }));
+                    router.push("/cart");
+                  }}
                     className="flex-[1.4] h-[50px] rounded-[12px] flex flex-col items-center justify-center text-white press-feedback"
                     style={{ background: "var(--coral)" }}>
                     <span className="text-[11px] font-medium" style={{ opacity: 0.8 }}>Join &amp; save</span>
@@ -910,8 +916,8 @@ export default function StorePage() {
         </div>
       )}
 
-      {/* ═══ Commitment confirmation sheet ═══ */}
-      {commitSheetOpen && store && (() => {
+      {/* commitment sheet removed — user sees items in cart instead */}
+      {false && store && (() => {
         const tiers = parseStoreTiers(store.groupTiers);
         const firstTier = tiers.length > 0 ? tiers[0] : { min: store.groupTarget || 3, discount: store.groupDiscount };
         const storeItems = cart.items.filter(i => i.restaurantId === id || i.restaurantName === store.name);

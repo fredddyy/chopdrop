@@ -37,14 +37,20 @@ export default function CartPage() {
   const [restaurantInfo, setRestaurantInfo] = useState<Record<string, { groupTarget: number; groupDiscount: number; groupWindowMins: number; groupTiers: Array<{ min: number; discount: number }>; deliveryFee: number; groupDeliveryPct: number; poolMemberCount: number }>>({});
   const [infoLoaded, setInfoLoaded] = useState(false);
 
-  // Group buy context from localStorage
+  // Group buy context from localStorage (post-timer ordering)
   const [groupBuyCtx, setGroupBuyCtx] = useState<{ groupOrderId: string; inviteCode: string; discount: number; commitmentPaid: boolean; deliveryAddress: string } | null>(null);
+  // Commit store context (pre-commitment from store page "Join & save")
+  const [commitStore, setCommitStore] = useState<{ restaurantId: string; name: string; discount: number; minPeople: number; windowMins: number } | null>(null);
   useEffect(() => {
     try {
       const raw = localStorage.getItem("chopdrop-active-group-buy");
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed.commitmentPaid) setGroupBuyCtx(parsed);
+      }
+      const commitRaw = localStorage.getItem("chopdrop-commit-store");
+      if (commitRaw && !raw) {
+        setCommitStore(JSON.parse(commitRaw));
       }
     } catch {}
   }, []);
@@ -260,6 +266,28 @@ export default function CartPage() {
       } else { setError(json.error || "Failed to create chop session"); }
     } catch { setError("Network error"); }
     setChopLoading(false);
+  }
+
+  async function handleCommit() {
+    if (!commitStore) return;
+    setError(null); setLoading(true);
+    try {
+      const res = await fetch("/api/group-orders/commit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ restaurantId: commitStore.restaurantId }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        localStorage.removeItem("chopdrop-commit-store");
+        window.location.href = data.data.authorizationUrl;
+      } else {
+        setError(data.error || "Something went wrong");
+      }
+    } catch {
+      setError("Network error. Check your connection.");
+    }
+    setLoading(false);
   }
 
   async function handlePay() {
@@ -618,21 +646,40 @@ export default function CartPage() {
             ) : (
               <>
                 {error && <div className="text-[12px] font-bold p-2.5 rounded-[10px] mb-2 text-center" style={{ background: "var(--coral-soft)", color: "var(--coral)" }}>{error}</div>}
-                <button type="button"
-                  onClick={() => {
-                    if (isAuthenticated === false) { window.location.href = "/auth?returnTo=/cart"; return; }
-                    if (!validateBeforePay()) return;
-                    setConfirmOpen(true);
-                  }}
-                  disabled={loading}
-                  className="w-full h-[50px] rounded-[12px] flex items-center justify-between px-5 text-[15px] font-bold text-white press-feedback disabled:opacity-50"
-                  style={{ background: isAuthenticated === false ? "var(--dark)" : "var(--coral)" }}>
-                  <div>
-                    <span className="block">{loading ? "Processing\u2026" : isAuthenticated === false ? "Log in to pay" : isGroupMode ? "Pay · Group order" : "Pay now"}</span>
-                    {isGroupMode && totalSavings > 0 && <span className="text-[10px] font-medium block opacity-70">Saving {formatNaira(totalSavings)}</span>}
-                  </div>
-                  <span className="font-extrabold tabular-nums text-[16px]" style={{ fontFamily: "'Bricolage Grotesque', sans-serif" }}>{formatNaira(orderTotal)}</span>
-                </button>
+                {commitStore ? (
+                  /* Commitment mode — pay ₦1k to join group buy */
+                  <button type="button"
+                    onClick={() => {
+                      if (isAuthenticated === false) { window.location.href = "/auth?returnTo=/cart"; return; }
+                      handleCommit();
+                    }}
+                    disabled={loading}
+                    className="w-full h-[50px] rounded-[12px] flex items-center justify-between px-5 text-[15px] font-bold text-white press-feedback disabled:opacity-50"
+                    style={{ background: "var(--emerald)" }}>
+                    <div>
+                      <span className="block">{loading ? "Connecting\u2026" : "Pay \u20A61,000 commitment"}</span>
+                      <span className="text-[10px] font-medium block opacity-70">{commitStore.minPeople} people = {commitStore.discount}% off</span>
+                    </div>
+                    <span className="font-extrabold tabular-nums text-[16px]" style={{ fontFamily: "'Bricolage Grotesque', sans-serif" }}>{"\u20A6"}1,000</span>
+                  </button>
+                ) : (
+                  /* Normal checkout */
+                  <button type="button"
+                    onClick={() => {
+                      if (isAuthenticated === false) { window.location.href = "/auth?returnTo=/cart"; return; }
+                      if (!validateBeforePay()) return;
+                      setConfirmOpen(true);
+                    }}
+                    disabled={loading}
+                    className="w-full h-[50px] rounded-[12px] flex items-center justify-between px-5 text-[15px] font-bold text-white press-feedback disabled:opacity-50"
+                    style={{ background: isAuthenticated === false ? "var(--dark)" : "var(--coral)" }}>
+                    <div>
+                      <span className="block">{loading ? "Processing\u2026" : isAuthenticated === false ? "Log in to pay" : isGroupMode ? "Pay · Group order" : "Pay now"}</span>
+                      {isGroupMode && totalSavings > 0 && <span className="text-[10px] font-medium block opacity-70">Saving {formatNaira(totalSavings)}</span>}
+                    </div>
+                    <span className="font-extrabold tabular-nums text-[16px]" style={{ fontFamily: "'Bricolage Grotesque', sans-serif" }}>{formatNaira(orderTotal)}</span>
+                  </button>
+                )}
                 <div className="flex items-center justify-center gap-3 mt-2">
                   <div className="flex items-center gap-1">
                     <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="var(--emerald)" strokeWidth="2.5" strokeLinecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
