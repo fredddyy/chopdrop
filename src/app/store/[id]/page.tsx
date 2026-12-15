@@ -468,30 +468,10 @@ export default function StorePage() {
               </div>
             </div>
 
-            {/* Row 2: Progress bar */}
-            <div className="mt-2.5 mb-3">
-              <div className="h-[4px] rounded-full overflow-hidden" style={{ background: "var(--border)" }}>
-                <div
-                  className="h-full rounded-full"
-                  style={{
-                    width: `${Math.min(100, (members / minPeople) * 100)}%`,
-                    background: members >= minPeople ? "var(--emerald)" : members > 0 ? "#D4A24E" : "var(--border)",
-                    transition: "width 500ms cubic-bezier(0.16, 1, 0.3, 1)",
-                  }}
-                />
-              </div>
-              <div className="flex items-center justify-between mt-1">
-                <span className="text-[10px] font-bold tabular-nums" style={{ color: members >= minPeople ? "var(--emerald)" : "var(--text-muted)" }}>
-                  {members} of {minPeople} committed
-                </span>
-                {members >= minPeople && (
-                  <span className="text-[10px] font-extrabold" style={{ color: "var(--emerald)" }}>{discount}% unlocked</span>
-                )}
-              </div>
-            </div>
-
-            {/* Row 3: Status + price */}
-            <div className="flex items-center justify-between pt-3" style={{ borderTop: "1px solid var(--border)" }}>
+            {/* Separator */}
+            <div className="my-3" style={{ height: "1px", background: "var(--border)" }} />
+            {/* Status + price */}
+            <div className="flex items-center justify-between">
               <div>
                 <p className="text-[13px] font-bold" style={{ color: members >= minPeople ? "var(--emerald)" : "var(--text)" }}>
                   {members >= minPeople
