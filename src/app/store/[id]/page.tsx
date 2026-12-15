@@ -500,7 +500,7 @@ export default function StorePage() {
                 <p className="text-[13px] font-bold" style={{ color: members >= minPeople ? "var(--emerald)" : "var(--text)" }}>
                   {members >= minPeople
                     ? `${discount}% off unlocked`
-                    : `${minPeople} people = ${discount}% off`}
+                    : `${minPeople} people = ${discount}% off + cheaper delivery`}
                 </p>
               </div>
               {cartSubtotal > 0 ? (
