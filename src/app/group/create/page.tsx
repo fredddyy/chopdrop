@@ -307,47 +307,31 @@ function GroupHubInner() {
            ═══════════════════════════════════ */}
         {gangs.length === 0 && (
           <div className="card-enter card-enter-4">
-            {/* Explanation card */}
-            <div className="rounded-[16px] p-5 mb-5" style={{ background: "var(--sand)" }}>
-              <h3 className="text-[16px] font-extrabold mb-2" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>
-                How groups work
-              </h3>
-              <div className="flex flex-col gap-3">
+            {/* Tier cards — horizontal scroll */}
+            <div className="overflow-x-auto hide-scrollbar -mx-5 px-5 mb-5">
+              <div className="flex gap-3 w-max">
                 {[
-                  { icon: "M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 7a4 4 0 100 8 4 4 0 000-8zM22 11h-6M19 8v6", label: "Create a group for your office, floor, or crew" },
-                  { icon: "M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13", label: "Share the invite link on WhatsApp" },
-                  { icon: "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2", label: "Anyone in the group can start a group buy at any store" },
-                ].map((item, i) => (
-                  <div key={i} className="flex items-start gap-3">
-                    <div className="w-[32px] h-[32px] rounded-full flex items-center justify-center shrink-0 mt-0.5" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--coral)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={item.icon} /></svg>
-                    </div>
-                    <p className="text-[13px] font-medium pt-1" style={{ color: "var(--text-secondary)" }}>{item.label}</p>
+                  { people: "3+", discount: "30%", label: "Your lunch table", color: "#D4A24E", bg: "#FEF9EF" },
+                  { people: "5+", discount: "40%", label: "Your department", color: "var(--coral)", bg: "var(--coral-soft)" },
+                  { people: "10+", discount: "50%", label: "The whole office", color: "var(--emerald)", bg: "var(--emerald-soft)" },
+                ].map((tier, i) => (
+                  <div key={i} className="shrink-0 w-[140px] rounded-[16px] p-4 flex flex-col items-center text-center" style={{ background: tier.bg, border: `1px solid ${tier.color}22` }}>
+                    <p className="text-[28px] font-extrabold tabular-nums leading-none" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: tier.color }}>
+                      {tier.discount}
+                    </p>
+                    <p className="text-[11px] font-extrabold mt-1" style={{ color: tier.color }}>
+                      off everything
+                    </p>
+                    <div className="w-full h-[1px] my-2.5" style={{ background: `${tier.color}22` }} />
+                    <p className="text-[13px] font-bold" style={{ color: "var(--text)" }}>
+                      {tier.people} people
+                    </p>
+                    <p className="text-[10px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                      {tier.label}
+                    </p>
                   </div>
                 ))}
               </div>
-            </div>
-
-            {/* Tier preview */}
-            <div className="rounded-[16px] p-4 mb-5" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
-              <p className="text-[11px] font-extrabold uppercase tracking-[0.15em] mb-2.5" style={{ color: "var(--text-muted)" }}>
-                Group buy discounts
-              </p>
-              <div className="flex flex-col gap-2">
-                {GROUP_TIERS.map((tier, i) => (
-                  <div key={tier.min} className="flex items-center justify-between">
-                    <span className="text-[13px] font-medium" style={{ color: "var(--text-secondary)" }}>
-                      {tier.min}+ people order
-                    </span>
-                    <span className="text-[14px] font-extrabold tabular-nums" style={{ color: i === 2 ? "var(--emerald)" : i === 1 ? "var(--coral)" : "#D4A24E" }}>
-                      {tier.discount}% off
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <p className="text-[11px] mt-3" style={{ color: "var(--text-muted)" }}>
-                Your \u20A62,000 lunch becomes \u20A61,000 when 10 people order together
-              </p>
             </div>
           </div>
         )}
