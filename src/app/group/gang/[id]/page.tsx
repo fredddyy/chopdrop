@@ -297,20 +297,12 @@ function GangDetailInner() {
           </button>
         </div>
 
-        {/* ── Discount Unlock Tracker (single card — shows live status when active) ── */}
+        {/* ── Active group buy card (when one is running) ── */}
         {(() => {
           const activeBuy = activeBuys.length > 0 ? activeBuys[0] : null;
           const commitments = activeBuy ? activeBuy.paidMemberCount : 0;
           const currentTierDiscount = activeBuy ? activeBuy.currentDiscount : 0;
-          const nextTier = commitments < 3 ? { min: 3, discount: 30 } : commitments < 5 ? { min: 5, discount: 40 } : commitments < 10 ? { min: 10, discount: 50 } : null;
-          const needed = nextTier ? nextTier.min - commitments : 0;
-          const progress = Math.min(100, (commitments / 10) * 100);
-          const barColor = commitments >= 10 ? "var(--emerald)" : commitments >= 5 ? "var(--coral)" : commitments >= 3 ? "#D4A24E" : "var(--coral)";
-          const milestones = [
-            { pos: 30, min: 3, discount: 30, color: "#D4A24E" },
-            { pos: 50, min: 5, discount: 40, color: "var(--coral)" },
-            { pos: 100, min: 10, discount: 50, color: "var(--emerald)" },
-          ];
+          if (!activeBuy) return null;
 
           return (
             <div className="mb-5 card-enter card-enter-3">
@@ -354,114 +346,6 @@ function GangDetailInner() {
                 </Link>
               )}
 
-              {/* Tracker card */}
-              <div className="rounded-[16px] overflow-hidden" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
-              <div className="px-4 py-2.5" style={{ background: activeBuy ? (activeBuy.status === "CLOSED" ? "var(--emerald)" : "var(--coral)") : "var(--coral)" }}>
-                <p className="text-[10px] font-extrabold uppercase tracking-[0.15em]" style={{ color: "white" }}>
-                  {!activeBuy ? "Discount Unlock Tracker" : activeBuy.status === "CLOSED" ? `${commitments} joined \u2014 ${currentTierDiscount}% off locked` : "Commitments open"}
-                </p>
-              </div>
-
-              <div className="px-4 pt-4 pb-5">
-                {/* Unified 10-column grid: track + avatars + labels all aligned */}
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(10, 1fr)", gap: "0", alignItems: "center" }}>
-                  {/* Row 1: Progress track segments with dots */}
-                  {Array.from({ length: 10 }).map((_, idx) => {
-                    const slot = idx + 1;
-                    const isFilled = slot <= commitments;
-                    const isMilestone = slot === 3 || slot === 5 || slot === 10;
-                    const dotColor = isFilled
-                      ? (slot <= 3 ? "#D4A24E" : slot <= 5 ? "var(--coral)" : "var(--emerald)")
-                      : "var(--border)";
-                    return (
-                      <div key={`track-${idx}`} className="flex items-center justify-center" style={{ height: "12px", position: "relative" }}>
-                        {/* Track line segment */}
-                        {idx > 0 && (
-                          <div className="absolute left-0 right-1/2 top-[4px] h-[3px]" style={{ background: slot <= commitments ? barColor : "var(--border)" }} />
-                        )}
-                        {idx < 9 && (
-                          <div className="absolute left-1/2 right-0 top-[4px] h-[3px]" style={{ background: slot < commitments ? barColor : "var(--border)" }} />
-                        )}
-                        {/* Dot */}
-                        <div
-                          className="rounded-full"
-                          style={{
-                            width: isMilestone ? "10px" : "6px",
-                            height: isMilestone ? "10px" : "6px",
-                            background: dotColor,
-                            position: "relative",
-                            zIndex: 1,
-                            transition: "background 300ms ease-out",
-                          }}
-                        />
-                      </div>
-                    );
-                  })}
-
-                  {/* Row 2: Avatar circles */}
-                  {Array.from({ length: 10 }).map((_, idx) => {
-                    const slot = idx + 1;
-                    const isFilled = slot <= commitments;
-                    const isMilestone = slot === 3 || slot === 5 || slot === 10;
-                    const milestoneColor = slot === 3 ? "#D4A24E" : slot === 5 ? "var(--coral)" : slot === 10 ? "var(--emerald)" : "";
-                    return (
-                      <div key={`avatar-${idx}`} className="flex justify-center" style={{ paddingTop: "6px" }}>
-                        <div
-                          className="w-[28px] h-[28px] rounded-full flex items-center justify-center"
-                          style={{
-                            background: isFilled ? (slot <= 3 ? "rgba(212,162,78,0.15)" : slot <= 5 ? "var(--coral-soft)" : "var(--emerald-soft)") : "var(--sand)",
-                            border: isMilestone && !isFilled ? `1.5px dashed ${milestoneColor}` : isFilled ? "none" : "1px solid var(--border)",
-                            transition: "background 300ms ease-out",
-                          }}
-                        >
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={isFilled ? (slot <= 3 ? "#D4A24E" : slot <= 5 ? "var(--coral)" : "var(--emerald)") : "var(--text-muted)"} strokeWidth="1.5" strokeLinecap="round" style={{ opacity: isFilled ? 1 : 0.4 }}>
-                            <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle cx="12" cy="7" r="4" />
-                          </svg>
-                        </div>
-                      </div>
-                    );
-                  })}
-
-                  {/* Row 3: Labels — discount % under milestones, position numbers */}
-                  {Array.from({ length: 10 }).map((_, idx) => {
-                    const slot = idx + 1;
-                    const isMilestone = slot === 3 || slot === 5 || slot === 10;
-                    const milestoneColor = slot === 3 ? "#D4A24E" : slot === 5 ? "var(--coral)" : slot === 10 ? "var(--emerald)" : "";
-                    const discount = slot === 3 ? "30%" : slot === 5 ? "40%" : slot === 10 ? "50%" : "";
-                    return (
-                      <div key={`label-${idx}`} className="flex flex-col items-center" style={{ paddingTop: "2px" }}>
-                        {isMilestone ? (
-                          <span className="text-[9px] font-extrabold tabular-nums" style={{ color: commitments >= slot ? milestoneColor : "var(--text-muted)" }}>
-                            {discount}
-                          </span>
-                        ) : slot === 1 ? (
-                          <span className="text-[9px] font-bold tabular-nums" style={{ color: "var(--text-secondary)" }}>
-                            {commitments}/10
-                          </span>
-                        ) : (
-                          <span className="text-[9px]" style={{ color: "transparent" }}>&nbsp;</span>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* CTA */}
-                <div className="mt-5 text-center">
-                  <p className="text-[14px] font-extrabold" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>
-                    {activeBuy
-                      ? (commitments >= 10 ? "Maximum discount unlocked!" : `${needed} more to unlock ${nextTier?.discount}% off`)
-                      : "Start a group buy to unlock discounts"
-                    }
-                  </p>
-                  {nextTier && (
-                    <p className="text-[12px] mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                      Invite {needed} more {needed === 1 ? "friend" : "friends"} to unlock <strong>{nextTier.discount}% off</strong>!
-                    </p>
-                  )}
-                </div>
-              </div>
-            </div>
             </div>
           );
         })()}
@@ -473,21 +357,8 @@ function GangDetailInner() {
           const isClosed = activeBuy?.status === "CLOSED";
           const discount = activeBuy?.currentDiscount || 0;
 
-          // State 1: No active buy → Start one
-          if (!activeBuy) {
-            return (
-              <button
-                type="button"
-                onClick={openStorePicker}
-                disabled={committing}
-                className="w-full h-[50px] rounded-[12px] flex items-center justify-between px-5 text-[15px] font-bold text-white press-feedback disabled:opacity-50 mb-5 card-enter card-enter-4"
-                style={{ background: "var(--coral)" }}
-              >
-                <span>{committing ? "Starting\u2026" : "Start a group buy"}</span>
-                <span className="text-[12px] font-medium opacity-80">{"\u20A6"}1,000 commitment</span>
-              </button>
-            );
-          }
+          // No active buy → no action button (users start from store cards below)
+          if (!activeBuy) return null;
 
           // State 2: Timer running, user hasn't committed → Commit
           if (!isTimerDone && !activeBuy.myCommitment) {
@@ -732,7 +603,7 @@ function FeaturedStores() {
             <div className="pt-2.5 pb-1">
               <h3 className="text-[16px] font-extrabold tracking-[-0.02em]" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>{store.name}</h3>
               {store.groupDiscount > 0 && (
-                <p className="text-[11px] mt-0.5 mb-2.5" style={{ color: "var(--text-muted)" }}>{store.groupDiscount}% off with {store.groupTarget}+ people</p>
+                <p className="text-[11px] mt-0.5 mb-2" style={{ color: "var(--text-muted)" }}>{store.groupTarget}+ people = {store.groupDiscount}% off + {"\u20A6"}{Math.round((store as unknown as { deliveryFee?: number }).deliveryFee || 50000) * 25 / 10000} delivery</p>
               )}
               <button
                 type="button"
