@@ -281,21 +281,6 @@ function GangDetailInner() {
           </button>
         </div>
 
-        {/* ── Invite code — compact inline ── */}
-        <div className="flex items-center gap-3 mb-5 card-enter card-enter-2 p-3 rounded-[12px]" style={{ background: "var(--sand)" }}>
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.1em]" style={{ color: "var(--text-muted)" }}>Invite code</p>
-            <p className="text-[15px] font-extrabold tracking-[0.06em]" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>{gang.inviteCode}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => { navigator.clipboard.writeText(gang.inviteCode); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
-            className="h-[32px] px-3.5 rounded-[8px] text-[11px] font-bold press-feedback shrink-0"
-            style={{ background: "var(--card)", color: "var(--text)", border: "1px solid var(--border)" }}
-          >
-            {copied ? "Copied!" : "Copy"}
-          </button>
-        </div>
 
         {/* ── Active group buy card (when one is running) ── */}
         {(() => {
@@ -436,34 +421,47 @@ function GangDetailInner() {
           </div>
         )}
 
-        {/* ── Members ── */}
-        <div className="mb-5 card-enter card-enter-4">
+        {/* ── Featured stores — primary content ── */}
+        <FeaturedStores />
+
+        {/* ── Members + invite code ── */}
+        <div className="mb-4 card-enter card-enter-5">
           <h3 className="text-[11px] font-extrabold uppercase tracking-[0.15em] mb-3" style={{ color: "var(--text-muted)" }}>
             Members ({gang.members.length})
           </h3>
-          <div className="flex flex-col gap-1.5">
-            {gang.members.map((m) => (
-              <div key={m.id} className="flex items-center gap-3 p-3 rounded-[12px]" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
-                <div
-                  className="w-[34px] h-[34px] rounded-full flex items-center justify-center text-[13px] font-bold shrink-0"
-                  style={{ background: "var(--coral-soft)", color: "var(--coral)" }}
-                >
+          {/* Inline member avatars */}
+          <div className="flex items-center gap-2 mb-3">
+            <div className="flex -space-x-2">
+              {gang.members.slice(0, 6).map((m, j) => (
+                <div key={m.id} className="w-[30px] h-[30px] rounded-full flex items-center justify-center text-[11px] font-bold"
+                  style={{ background: ["#E84C3D", "#F39C12", "#3498DB", "#1ABC9C", "#9B59B6", "#D4A24E"][j % 6], border: "2px solid var(--bg)", color: "white" }}>
                   {m.firstName.charAt(0).toUpperCase()}
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[14px] font-bold truncate" style={{ color: "var(--text)" }}>{m.firstName}</p>
+              ))}
+              {gang.members.length > 6 && (
+                <div className="w-[30px] h-[30px] rounded-full flex items-center justify-center text-[9px] font-bold"
+                  style={{ background: "var(--sand)", border: "2px solid var(--bg)", color: "var(--text-muted)" }}>
+                  +{gang.members.length - 6}
                 </div>
-                {m.role === "ADMIN" && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0" style={{ background: "var(--sand)", color: "var(--text-muted)" }}>
-                    Admin
-                  </span>
-                )}
-              </div>
-            ))}
+              )}
+            </div>
+            <span className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>
+              {gang.members.map(m => m.firstName).slice(0, 3).join(", ")}{gang.members.length > 3 ? ` +${gang.members.length - 3}` : ""}
+            </span>
+          </div>
+
+          {/* Invite code — compact row */}
+          <div className="flex items-center gap-2 p-2.5 rounded-[10px]" style={{ background: "var(--sand)" }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2" strokeLinecap="round"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M19 8v6M22 11h-6" /></svg>
+            <span className="text-[12px] font-medium flex-1" style={{ color: "var(--text-secondary)" }}>Invite: <strong style={{ color: "var(--text)", letterSpacing: "0.04em" }}>{gang.inviteCode}</strong></span>
+            <button type="button" onClick={() => { navigator.clipboard.writeText(gang.inviteCode); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
+              className="text-[11px] font-bold press-feedback" style={{ color: "var(--coral)" }}>
+              {copied ? "Copied!" : "Copy"}
+            </button>
           </div>
         </div>
 
-        {/* ── Leave group ── */}
+        {/* Leave group */}
         <button
           type="button"
           onClick={async () => {
@@ -471,23 +469,15 @@ function GangDetailInner() {
             try {
               const res = await fetch(`/api/gangs/${gangId}/leave`, { method: "POST" });
               const data = await res.json();
-              if (data.success) {
-                router.push("/group/create");
-              } else {
-                alert(data.error || "Couldn\u2019t leave");
-              }
-            } catch {
-              alert("Something went wrong");
-            }
+              if (data.success) { router.push("/group/create"); }
+              else { alert(data.error || "Couldn\u2019t leave"); }
+            } catch { alert("Something went wrong"); }
           }}
-          className="text-[12px] font-bold press-feedback mb-6"
+          className="text-[11px] font-medium press-feedback mb-6"
           style={{ color: "var(--text-muted)" }}
         >
           Leave group
         </button>
-
-        {/* ── Featured stores — horizontal scroll ── */}
-        <FeaturedStores />
 
       </div>
 
