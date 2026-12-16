@@ -571,45 +571,44 @@ function FeaturedStores() {
       </h3>
       <div className="flex flex-col gap-4">
         {stores.slice(0, 6).map((store) => (
-          <Link key={store.id} href={`/store/${store.id}`} className="press-feedback block">
-            <div className="relative rounded-[16px] overflow-hidden" style={{ height: store.bannerUrl ? "140px" : "90px", background: "var(--sand)" }}>
+          <div key={store.id} className="rounded-[16px] overflow-hidden" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
+            {/* Banner with badge */}
+            <Link href={`/store/${store.id}`} className="block relative press-feedback" style={{ height: store.bannerUrl ? "130px" : "80px", background: "var(--sand)" }}>
               {store.bannerUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={store.bannerUrl} alt={store.name} className="w-full h-full object-cover" loading="lazy" />
               ) : store.imageUrl ? (
                 <div className="w-full h-full flex items-center justify-center" style={{ background: "var(--emerald)" }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={store.imageUrl} alt="" className="w-[48px] h-[48px] rounded-full object-cover" style={{ border: "3px solid rgba(255,255,255,0.3)" }} />
+                  <img src={store.imageUrl} alt="" className="w-[44px] h-[44px] rounded-full object-cover" style={{ border: "3px solid rgba(255,255,255,0.3)" }} />
                 </div>
               ) : (
                 <div className="w-full h-full flex items-center justify-center" style={{ background: "var(--coral)" }}>
-                  <span className="text-[28px] font-extrabold text-white" style={{ opacity: 0.4 }}>{store.name.charAt(0)}</span>
+                  <span className="text-[24px] font-extrabold text-white" style={{ opacity: 0.4 }}>{store.name.charAt(0)}</span>
                 </div>
               )}
               {store.bannerUrl && store.imageUrl && (
-                <div className="absolute bottom-3 left-3 w-[40px] h-[40px] rounded-[12px] overflow-hidden" style={{ border: "3px solid white" }}>
+                <div className="absolute bottom-2.5 left-3 w-[36px] h-[36px] rounded-[10px] overflow-hidden" style={{ border: "2.5px solid white" }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={store.imageUrl} alt="" className="w-full h-full object-cover" />
                 </div>
               )}
+              {/* Tier badge — bottom right of banner */}
               {store.groupDiscount > 0 && (
                 <div className="absolute bottom-2 right-2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full" style={{ background: "rgba(0,0,0,0.7)" }}>
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /></svg>
-                  <span className="text-[9px] font-bold text-white tabular-nums">{store.groupTarget}+ people</span>
+                  <span className="text-[9px] font-bold text-white tabular-nums">{store.groupTarget}+={store.groupDiscount}%</span>
                   <span className="text-[9px] font-bold tabular-nums" style={{ color: "var(--emerald)" }}>{store.groupWindowMins}m</span>
                 </div>
               )}
-            </div>
-            <div className="pt-2.5 pb-1">
-              <h3 className="text-[16px] font-extrabold tracking-[-0.02em]" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>{store.name}</h3>
-              {store.groupDiscount > 0 && (
-                <p className="text-[11px] mt-0.5 mb-2" style={{ color: "var(--text-muted)" }}>{store.groupTarget}+ people = {store.groupDiscount}% off + {"\u20A6"}{Math.round((store as unknown as { deliveryFee?: number }).deliveryFee || 50000) * 25 / 10000} delivery</p>
-              )}
+            </Link>
+            {/* Card body */}
+            <div className="p-3.5">
+              <Link href={`/store/${store.id}`} className="press-feedback">
+                <h3 className="text-[15px] font-extrabold tracking-[-0.02em]" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>{store.name}</h3>
+              </Link>
               <button
                 type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
+                onClick={() => {
                   fetch("/api/group-orders/commit", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
@@ -622,14 +621,14 @@ function FeaturedStores() {
                     })
                     .catch(() => alert("Couldn\u2019t connect"));
                 }}
-                className="w-full h-[40px] rounded-[10px] flex items-center justify-between px-4 text-[13px] font-bold text-white press-feedback"
+                className="w-full h-[38px] rounded-[10px] flex items-center justify-between px-4 mt-2 text-[12px] font-bold text-white press-feedback"
                 style={{ background: "var(--coral)" }}
               >
                 <span>Start group buy</span>
                 <span className="text-[11px] font-medium opacity-80">{"\u20A6"}1,000</span>
               </button>
             </div>
-          </Link>
+          </div>
         ))}
       </div>
     </div>
