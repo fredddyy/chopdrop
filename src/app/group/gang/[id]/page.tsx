@@ -682,7 +682,7 @@ function GangDetailInner() {
 }
 
 function FeaturedStores() {
-  const [stores, setStores] = useState<{ id: string; name: string; imageUrl: string | null; heroImage: string | null }[]>([]);
+  const [stores, setStores] = useState<{ id: string; name: string; imageUrl: string | null; bannerUrl: string | null; address: string | null; groupDiscount: number; groupTarget: number; groupWindowMins: number }[]>([]);
 
   useEffect(() => {
     fetch("/api/stores?category=Food")
@@ -698,24 +698,45 @@ function FeaturedStores() {
       <h3 className="text-[11px] font-extrabold uppercase tracking-[0.15em] mb-3" style={{ color: "var(--text-muted)" }}>
         Featured stores
       </h3>
-      <div className="overflow-x-auto hide-scrollbar -mx-5 px-5">
-        <div className="flex gap-2.5 w-max">
-          {stores.slice(0, 8).map((store) => (
-            <Link key={store.id} href={`/store/${store.id}`} className="shrink-0 w-[120px] rounded-[14px] overflow-hidden press-feedback" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
-              <div className="h-[72px]" style={{ background: "var(--sand)" }}>
-                {(store.heroImage || store.imageUrl) ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={store.heroImage || store.imageUrl || ""} alt={store.name} className="w-full h-full object-cover" loading="lazy" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-[18px] font-extrabold" style={{ color: "var(--text-muted)", opacity: 0.15 }}>{store.name.charAt(0)}</div>
-                )}
-              </div>
-              <div className="p-2">
-                <p className="text-[11px] font-bold truncate" style={{ color: "var(--text)" }}>{store.name}</p>
-              </div>
-            </Link>
-          ))}
-        </div>
+      <div className="flex flex-col gap-4">
+        {stores.slice(0, 6).map((store) => (
+          <Link key={store.id} href={`/store/${store.id}`} className="press-feedback block">
+            <div className="relative rounded-[16px] overflow-hidden" style={{ height: store.bannerUrl ? "140px" : "90px", background: "var(--sand)" }}>
+              {store.bannerUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={store.bannerUrl} alt={store.name} className="w-full h-full object-cover" loading="lazy" />
+              ) : store.imageUrl ? (
+                <div className="w-full h-full flex items-center justify-center" style={{ background: "var(--emerald)" }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={store.imageUrl} alt="" className="w-[48px] h-[48px] rounded-full object-cover" style={{ border: "3px solid rgba(255,255,255,0.3)" }} />
+                </div>
+              ) : (
+                <div className="w-full h-full flex items-center justify-center" style={{ background: "var(--coral)" }}>
+                  <span className="text-[28px] font-extrabold text-white" style={{ opacity: 0.4 }}>{store.name.charAt(0)}</span>
+                </div>
+              )}
+              {store.bannerUrl && store.imageUrl && (
+                <div className="absolute bottom-3 left-3 w-[40px] h-[40px] rounded-[12px] overflow-hidden" style={{ border: "3px solid white" }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={store.imageUrl} alt="" className="w-full h-full object-cover" />
+                </div>
+              )}
+              {store.groupDiscount > 0 && (
+                <div className="absolute bottom-2 right-2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full" style={{ background: "rgba(0,0,0,0.7)" }}>
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /></svg>
+                  <span className="text-[9px] font-bold text-white tabular-nums">{store.groupTarget}+ people</span>
+                  <span className="text-[9px] font-bold tabular-nums" style={{ color: "var(--emerald)" }}>{store.groupWindowMins}m</span>
+                </div>
+              )}
+            </div>
+            <div className="pt-2">
+              <h3 className="text-[16px] font-extrabold tracking-[-0.02em]" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>{store.name}</h3>
+              {store.groupDiscount > 0 && (
+                <p className="text-[11px] mt-0.5" style={{ color: "var(--text-muted)" }}>{store.groupDiscount}% off with {store.groupTarget}+ people</p>
+              )}
+            </div>
+          </Link>
+        ))}
       </div>
     </div>
   );
