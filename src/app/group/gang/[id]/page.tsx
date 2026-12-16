@@ -729,11 +729,34 @@ function FeaturedStores() {
                 </div>
               )}
             </div>
-            <div className="pt-2">
+            <div className="pt-2.5 pb-1">
               <h3 className="text-[16px] font-extrabold tracking-[-0.02em]" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>{store.name}</h3>
               {store.groupDiscount > 0 && (
-                <p className="text-[11px] mt-0.5" style={{ color: "var(--text-muted)" }}>{store.groupDiscount}% off with {store.groupTarget}+ people</p>
+                <p className="text-[11px] mt-0.5 mb-2.5" style={{ color: "var(--text-muted)" }}>{store.groupDiscount}% off with {store.groupTarget}+ people</p>
               )}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  fetch("/api/group-orders/commit", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ restaurantId: store.id }),
+                  })
+                    .then(r => r.json())
+                    .then(d => {
+                      if (d.success) window.location.href = d.data.authorizationUrl;
+                      else alert(d.error || "Something went wrong");
+                    })
+                    .catch(() => alert("Couldn\u2019t connect"));
+                }}
+                className="w-full h-[40px] rounded-[10px] flex items-center justify-between px-4 text-[13px] font-bold text-white press-feedback"
+                style={{ background: "var(--coral)" }}
+              >
+                <span>Start group buy</span>
+                <span className="text-[11px] font-medium opacity-80">{"\u20A6"}1,000</span>
+              </button>
             </div>
           </Link>
         ))}
