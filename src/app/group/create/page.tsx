@@ -307,31 +307,22 @@ function GroupHubInner() {
            ═══════════════════════════════════ */}
         {gangs.length === 0 && (
           <div className="card-enter card-enter-4">
-            {/* Tier cards — horizontal scroll */}
-            <div className="overflow-x-auto hide-scrollbar -mx-5 px-5 mb-5">
-              <div className="flex gap-3 w-max">
-                {[
-                  { people: "3+", discount: "30%", label: "Your lunch table", color: "#D4A24E", bg: "#FEF9EF" },
-                  { people: "5+", discount: "40%", label: "Your department", color: "var(--coral)", bg: "var(--coral-soft)" },
-                  { people: "10+", discount: "50%", label: "The whole office", color: "var(--emerald)", bg: "var(--emerald-soft)" },
-                ].map((tier, i) => (
-                  <div key={i} className="shrink-0 w-[140px] rounded-[16px] p-4 flex flex-col items-center text-center" style={{ background: tier.bg, border: `1px solid ${tier.color}22` }}>
-                    <p className="text-[28px] font-extrabold tabular-nums leading-none" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: tier.color }}>
-                      {tier.discount}
-                    </p>
-                    <p className="text-[11px] font-extrabold mt-1" style={{ color: tier.color }}>
-                      off everything
-                    </p>
-                    <div className="w-full h-[1px] my-2.5" style={{ background: `${tier.color}22` }} />
-                    <p className="text-[13px] font-bold" style={{ color: "var(--text)" }}>
-                      {tier.people} people
-                    </p>
-                    <p className="text-[10px] mt-0.5" style={{ color: "var(--text-muted)" }}>
-                      {tier.label}
-                    </p>
-                  </div>
-                ))}
-              </div>
+            {/* Tier cards — 3 columns */}
+            <div className="grid grid-cols-3 gap-2 mb-5">
+              {[
+                { people: "3+", discount: "30%", label: "Lunch table", color: "#D4A24E", bg: "#FEF9EF" },
+                { people: "5+", discount: "40%", label: "Department", color: "var(--coral)", bg: "var(--coral-soft)" },
+                { people: "10+", discount: "50%", label: "Whole office", color: "var(--emerald)", bg: "var(--emerald-soft)" },
+              ].map((tier, i) => (
+                <div key={i} className="rounded-[14px] p-3 flex flex-col items-center text-center" style={{ background: tier.bg }}>
+                  <p className="text-[20px] font-extrabold tabular-nums leading-none" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: tier.color }}>
+                    {tier.discount}
+                  </p>
+                  <p className="text-[9px] font-bold mt-0.5" style={{ color: tier.color }}>off</p>
+                  <p className="text-[11px] font-bold mt-1.5" style={{ color: "var(--text)" }}>{tier.people}</p>
+                  <p className="text-[9px]" style={{ color: "var(--text-muted)" }}>{tier.label}</p>
+                </div>
+              ))}
             </div>
           </div>
         )}
