@@ -13,7 +13,6 @@ export function BottomNav() {
 
   const links = [
     { href: "/home", label: "Home", Icon: Home, match: ["/home", "/menu", "/product"], count: 0 },
-    { href: "/group/create", label: "Group", Icon: Users, match: ["/group"], count: 0 },
     { href: "/orders", label: "Activity", Icon: ClipboardList, count: 0 },
     { href: "/account", label: "Me", Icon: User, count: 0 },
   ];
@@ -42,7 +41,7 @@ export function BottomNav() {
         </Link>
       )}
     <nav className="fixed bottom-0 left-0 right-0 z-50 md:hidden" style={{ background: "rgba(255,255,255,0.95)", backdropFilter: "blur(12px)", borderTop: "1px solid var(--border)" }}>
-      <div className="max-w-lg mx-auto grid grid-cols-4 py-2 px-4">
+      <div className="max-w-lg mx-auto grid grid-cols-3 py-2 px-4">
         {links.map((link) => {
           const active = link.match
             ? link.match.some(m => pathname === m || pathname.startsWith(m + "/"))
