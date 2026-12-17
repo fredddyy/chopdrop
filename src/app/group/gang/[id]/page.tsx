@@ -590,46 +590,51 @@ function FeaturedStores({ gangId }: { gangId: string }) {
         {stores.slice(0, 6).map((store) => {
           const isExpanded = expandedId === store.id;
           return (
-          <div key={store.id} className="rounded-[16px] overflow-hidden" style={{ background: "var(--card)", border: isExpanded ? "1px solid var(--coral)" : "1px solid var(--border)", transition: "border-color 200ms ease-out" }}>
-            {/* Banner */}
-            <Link href={`/store/${store.id}`} className="block relative press-feedback" style={{ height: store.bannerUrl ? "130px" : "80px", background: "var(--sand)" }}>
+          <div key={store.id} className="press-feedback">
+            {/* Banner — same as home page */}
+            <Link href={`/store/${store.id}`} className="block relative rounded-[16px] overflow-hidden" style={{ height: store.bannerUrl ? "160px" : "100px", background: "var(--sand)" }}>
               {store.bannerUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={store.bannerUrl} alt={store.name} className="w-full h-full object-cover" loading="lazy" />
               ) : store.imageUrl ? (
                 <div className="w-full h-full flex items-center justify-center" style={{ background: "var(--emerald)" }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={store.imageUrl} alt="" className="w-[44px] h-[44px] rounded-full object-cover" style={{ border: "3px solid rgba(255,255,255,0.3)" }} />
+                  <img src={store.imageUrl} alt="" className="w-[48px] h-[48px] rounded-full object-cover" style={{ border: "3px solid rgba(255,255,255,0.3)" }} />
                 </div>
               ) : (
                 <div className="w-full h-full flex items-center justify-center" style={{ background: "var(--coral)" }}>
-                  <span className="text-[24px] font-extrabold text-white" style={{ opacity: 0.4 }}>{store.name.charAt(0)}</span>
+                  <span className="text-[28px] font-extrabold text-white" style={{ opacity: 0.4 }}>{store.name.charAt(0)}</span>
                 </div>
               )}
               {store.bannerUrl && store.imageUrl && (
-                <div className="absolute bottom-2.5 left-3 w-[36px] h-[36px] rounded-[10px] overflow-hidden" style={{ border: "2.5px solid white" }}>
+                <div className="absolute bottom-3 left-3 w-[40px] h-[40px] rounded-[12px] overflow-hidden" style={{ border: "3px solid white" }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={store.imageUrl} alt="" className="w-full h-full object-cover" />
                 </div>
               )}
+              {/* Save badge — top right */}
+              {store.groupDiscount > 0 && (
+                <span className="absolute top-3 right-3 text-[10px] font-bold px-2.5 py-1 rounded-full text-white" style={{ background: "rgba(0,0,0,0.7)" }}>
+                  Save up to {store.groupDiscount}%
+                </span>
+              )}
             </Link>
 
-            {/* Card body */}
-            <div className="p-3.5">
-              <Link href={`/store/${store.id}`} className="press-feedback">
-                <h3 className="text-[15px] font-extrabold tracking-[-0.02em]" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>{store.name}</h3>
-              </Link>
+            {/* Name + button row — below banner */}
+            <div className="pt-2.5 pb-1">
+              <div className="flex items-center justify-between">
+                <Link href={`/store/${store.id}`} className="min-w-0 flex-1">
+                  <h3 className="text-[16px] font-extrabold tracking-[-0.02em] truncate" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>{store.name}</h3>
+                </Link>
 
               {!isExpanded ? (
-                /* Collapsed — tap to expand */
                 <button
                   type="button"
                   onClick={() => setExpandedId(store.id)}
-                  className="w-full h-[38px] rounded-[10px] flex items-center justify-between px-4 mt-2 text-[12px] font-bold text-white press-feedback"
+                  className="shrink-0 h-[32px] px-3 rounded-[8px] flex items-center gap-1.5 text-[11px] font-bold text-white press-feedback ml-2"
                   style={{ background: "var(--coral)" }}
                 >
                   <span>Start group buy</span>
-                  <span className="text-[11px] font-medium opacity-80">{"\u20A6"}1,000</span>
                 </button>
               ) : (
                 /* Expanded — commitment details */
@@ -694,6 +699,7 @@ function FeaturedStores({ gangId }: { gangId: string }) {
                   </button>
                 </div>
               )}
+              </div>
             </div>
           </div>
           );
