@@ -615,7 +615,7 @@ function FeaturedStores({ gangId }: { gangId: string }) {
               {/* Save badge — top right */}
               {store.groupDiscount > 0 && (
                 <span className="absolute top-3 right-3 text-[10px] font-bold px-2.5 py-1 rounded-full text-white" style={{ background: "rgba(0,0,0,0.7)" }}>
-                  Save up to {store.groupDiscount}%
+                  {store.groupDiscount}% off with {store.groupTarget}+
                 </span>
               )}
             </Link>
