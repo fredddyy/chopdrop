@@ -293,7 +293,7 @@ function GangDetailInner() {
             <div className="mb-5 card-enter card-enter-3">
               {/* Restaurant card — only when group buy is active */}
               {activeBuy && (
-                <Link href={`/store/${activeBuy.id}`} className="block rounded-[16px] overflow-hidden mb-3 press-feedback" style={{ background: "var(--card)", border: "1px solid var(--emerald)" }}>
+                <div className="rounded-[16px] overflow-hidden mb-3" style={{ background: "var(--card)", border: "1px solid var(--emerald)" }}>
                   <div className="relative" style={{ height: activeBuy.restaurantBanner ? "120px" : "70px", background: "var(--sand)" }}>
                     {activeBuy.restaurantBanner ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -318,7 +318,7 @@ function GangDetailInner() {
                     {/* Timer + people badge — bottom right */}
                     <div className="absolute bottom-2 right-2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full" style={{ background: "rgba(0,0,0,0.7)" }}>
                       <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /></svg>
-                      <span className="text-[9px] font-bold text-white tabular-nums">{commitments}/{activeBuy.restaurantTarget || 10}</span>
+                      <span className="text-[9px] font-bold text-white tabular-nums">{commitments}/3</span>
                       <span className="text-[9px] font-bold tabular-nums" style={{ color: "var(--emerald)" }}>{timeLeft(activeBuy.deadline)}</span>
                     </div>
                   </div>
@@ -328,7 +328,7 @@ function GangDetailInner() {
                       {commitments > 0 && currentTierDiscount > 0 ? `${currentTierDiscount}% off unlocked` : "Filling up"} &middot; {commitments} {commitments === 1 ? "commitment" : "commitments"}
                     </p>
                   </div>
-                </Link>
+                </div>
               )}
 
             </div>
@@ -355,7 +355,7 @@ function GangDetailInner() {
                 className="w-full h-[50px] rounded-[12px] flex items-center justify-between px-5 text-[15px] font-bold text-white press-feedback disabled:opacity-50 mb-5 card-enter card-enter-4"
                 style={{ background: "var(--emerald)" }}
               >
-                <span>{committing ? "Joining\u2026" : "Commit to this order"}</span>
+                <span>{committing ? "Joining\u2026" : `Commit to ${activeBuy.restaurantName}`}</span>
                 <span className="text-[12px] font-medium opacity-80">{"\u20A6"}1,000</span>
               </button>
             );
@@ -366,10 +366,10 @@ function GangDetailInner() {
             return (
               <div className="rounded-[12px] p-4 mb-5 text-center card-enter card-enter-4" style={{ background: "var(--emerald-soft)", border: "1px solid var(--emerald)" }}>
                 <p className="text-[14px] font-bold" style={{ color: "var(--emerald)" }}>
-                  You&apos;re in! Waiting for timer to end...
+                  You&apos;re committed to {activeBuy.restaurantName}
                 </p>
                 <p className="text-[11px] mt-1" style={{ color: "var(--text-secondary)" }}>
-                  {activeBuy.paidMemberCount} {activeBuy.paidMemberCount === 1 ? "person" : "people"} committed so far &middot; {discount > 0 ? `${discount}% off` : "need more people"}
+                  {activeBuy.paidMemberCount} of 3 needed &middot; {discount > 0 ? `${discount}% off so far` : `${3 - activeBuy.paidMemberCount} more to unlock 30% off`} &middot; {timeLeft(activeBuy.deadline)}
                 </p>
               </div>
             );
@@ -388,7 +388,7 @@ function GangDetailInner() {
                     commitmentPaid: true,
                     deliveryAddress: activeBuy.deliveryAddress,
                   }));
-                  router.push(`/store/${activeBuy.id}`);
+                  router.push("/home");
                 }}
                 className="w-full h-[50px] rounded-[12px] flex items-center justify-between px-5 text-[15px] font-bold text-white press-feedback mb-5 card-enter card-enter-4"
                 style={{ background: "var(--coral)" }}
@@ -403,12 +403,12 @@ function GangDetailInner() {
           return (
             <div className="rounded-[12px] p-4 mb-5 text-center card-enter card-enter-4" style={{ background: "var(--coral-soft)" }}>
               <p className="text-[14px] font-bold" style={{ color: "var(--coral)" }}>
-                {discount === 0 ? "Not enough people joined" : "Timer ended"}
+                {discount === 0 ? "Group buy didn\u2019t fill" : "You missed this one"}
               </p>
               <p className="text-[11px] mt-1" style={{ color: "var(--text-secondary)" }}>
                 {discount === 0
-                  ? `Only ${activeBuy.paidMemberCount} committed. Commitment fees will be refunded.`
-                  : "You didn\u2019t commit to this group buy"}
+                  ? `${activeBuy.paidMemberCount} of 3 committed. {"\u20A6"}1,000 will be refunded.`
+                  : `${activeBuy.restaurantName} had ${discount}% off. Start a new one below.`}
               </p>
             </div>
           );
