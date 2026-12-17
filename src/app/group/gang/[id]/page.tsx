@@ -421,22 +421,27 @@ function GangDetailInner() {
           </div>
         )}
 
-        {/* ── Tier cards ── */}
-        <div className="grid grid-cols-3 gap-2 mb-5 card-enter card-enter-4">
-          {[
-            { people: "3+", discount: "30%", color: "#D4A24E", bg: "#FEF9EF" },
-            { people: "5+", discount: "40%", color: "var(--coral)", bg: "var(--coral-soft)" },
-            { people: "10+", discount: "50%", color: "var(--emerald)", bg: "var(--emerald-soft)" },
-          ].map((tier, i) => (
-            <div key={i} className="rounded-[14px] p-3 flex flex-col items-center text-center" style={{ background: tier.bg }}>
-              <p className="text-[20px] font-extrabold tabular-nums leading-none" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: tier.color }}>{tier.discount}</p>
-              <p className="text-[9px] font-bold mt-0.5" style={{ color: tier.color }}>off</p>
-              <p className="text-[11px] font-bold mt-1.5" style={{ color: "var(--text)" }}>{tier.people}</p>
-            </div>
-          ))}
+        {/* ── Tier cards + explainer ── */}
+        <div className="card-enter card-enter-4">
+          <div className="grid grid-cols-3 gap-2 mb-2">
+            {[
+              { people: "3+", discount: "30%", color: "#D4A24E", bg: "#FEF9EF" },
+              { people: "5+", discount: "40%", color: "var(--coral)", bg: "var(--coral-soft)" },
+              { people: "10+", discount: "50%", color: "var(--emerald)", bg: "var(--emerald-soft)" },
+            ].map((tier, i) => (
+              <div key={i} className="rounded-[14px] p-3 flex flex-col items-center text-center" style={{ background: tier.bg }}>
+                <p className="text-[20px] font-extrabold tabular-nums leading-none" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: tier.color }}>{tier.discount}</p>
+                <p className="text-[9px] font-bold mt-0.5" style={{ color: tier.color }}>off</p>
+                <p className="text-[11px] font-bold mt-1.5" style={{ color: "var(--text)" }}>{tier.people}</p>
+              </div>
+            ))}
+          </div>
+          <p className="text-[11px] mb-5" style={{ color: "var(--text-muted)" }}>
+            Pay {"\u20A6"}1,000 to start. Others join. Everyone saves.
+          </p>
         </div>
 
-        {/* ── Featured stores — primary content ── */}
+        {/* ── Pick a store ── */}
         <FeaturedStores />
 
         {/* ── Members + invite code ── */}
@@ -572,7 +577,7 @@ function FeaturedStores() {
   return (
     <div className="mb-5 card-enter card-enter-5">
       <h3 className="text-[11px] font-extrabold uppercase tracking-[0.15em] mb-3" style={{ color: "var(--text-muted)" }}>
-        Featured stores
+        Pick a store
       </h3>
       <div className="flex flex-col gap-4">
         {stores.slice(0, 6).map((store) => (
@@ -599,12 +604,10 @@ function FeaturedStores() {
                 </div>
               )}
               {/* Tier badge — bottom right of banner */}
-              {store.groupDiscount > 0 && (
-                <div className="absolute bottom-2 right-2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full" style={{ background: "rgba(0,0,0,0.7)" }}>
-                  <span className="text-[9px] font-bold text-white tabular-nums">{store.groupTarget}+={store.groupDiscount}%</span>
-                  <span className="text-[9px] font-bold tabular-nums" style={{ color: "var(--emerald)" }}>{store.groupWindowMins}m</span>
-                </div>
-              )}
+              <div className="absolute bottom-2 right-2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full" style={{ background: "rgba(0,0,0,0.7)" }}>
+                <span className="text-[9px] font-bold text-white tabular-nums">{store.groupTarget || 3}+ = {store.groupDiscount || 15}% off</span>
+                <span className="text-[9px] font-bold tabular-nums" style={{ color: "var(--emerald)" }}>{store.groupWindowMins || 25}m</span>
+              </div>
             </Link>
             {/* Card body */}
             <div className="p-3.5">
