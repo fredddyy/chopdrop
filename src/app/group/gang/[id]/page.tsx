@@ -315,22 +315,8 @@ function GangDetailInner() {
                 const isClosed = activeBuy.status === "CLOSED";
                 const isExpired = new Date(activeBuy.deadline) <= new Date();
                 const canOrder = isClosed && activeBuy.myCommitment && currentTierDiscount > 0;
-                const CardWrapper = canOrder && activeBuy.restaurantId ? Link : "div" as unknown as typeof Link;
-                const wrapperProps = canOrder && activeBuy.restaurantId ? {
-                  href: `/store/${activeBuy.restaurantId}`,
-                  onClick: () => {
-                    localStorage.setItem("chopdrop-active-group-buy", JSON.stringify({
-                      groupOrderId: activeBuy.id,
-                      inviteCode: activeBuy.inviteCode,
-                      discount: currentTierDiscount,
-                      commitmentPaid: true,
-                      deliveryAddress: activeBuy.deliveryAddress,
-                    }));
-                  },
-                } : {};
 
-                return (
-                <CardWrapper {...wrapperProps} className={`rounded-[16px] overflow-hidden mb-3 block ${canOrder ? "press-feedback" : ""}`} style={{ background: "var(--card)", border: `1px solid ${canOrder ? "var(--coral)" : "var(--emerald)"}` }}>
+                const cardContent = (
                   <div className="relative" style={{ height: activeBuy.restaurantBanner ? "120px" : "70px", background: "var(--sand)" }}>
                     {activeBuy.restaurantBanner ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -375,7 +361,24 @@ function GangDetailInner() {
                         : commitments > 0 && currentTierDiscount > 0 ? `${currentTierDiscount}% off unlocked` : `Filling up \u00B7 ${commitments} ${commitments === 1 ? "commitment" : "commitments"}`}
                     </p>
                   </div>
-                </CardWrapper>
+                </>);
+
+                return canOrder && activeBuy.restaurantId ? (
+                  <Link
+                    href={`/store/${activeBuy.restaurantId}`}
+                    onClick={() => {
+                      localStorage.setItem("chopdrop-active-group-buy", JSON.stringify({
+                        groupOrderId: activeBuy.id, inviteCode: activeBuy.inviteCode,
+                        discount: currentTierDiscount, commitmentPaid: true, deliveryAddress: activeBuy.deliveryAddress,
+                      }));
+                    }}
+                    className="rounded-[16px] overflow-hidden mb-3 block press-feedback"
+                    style={{ background: "var(--card)", border: "1px solid var(--coral)" }}
+                  >{cardContent}</Link>
+                ) : (
+                  <div className="rounded-[16px] overflow-hidden mb-3" style={{ background: "var(--card)", border: "1px solid var(--emerald)" }}>
+                    {cardContent}
+                  </div>
                 );
               })()}
 
