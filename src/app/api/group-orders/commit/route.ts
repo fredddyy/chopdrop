@@ -33,12 +33,12 @@ export async function POST(request: NextRequest) {
     });
     if (!membership) return NextResponse.json({ success: false, error: "You're not in this group" }, { status: 403 });
 
-    // Prevent duplicate active group buys in same gang
+    // Prevent duplicate active group buys at the same store in same gang
     const existing = await prisma.groupOrder.findFirst({
-      where: { gangId, status: "OPEN", deadline: { gt: new Date() } },
+      where: { gangId, restaurantId, status: "OPEN", deadline: { gt: new Date() } },
     });
     if (existing) {
-      return NextResponse.json({ success: false, error: "There's already an active group buy in this group" }, { status: 400 });
+      return NextResponse.json({ success: false, error: "There's already an active group buy at this store" }, { status: 400 });
     }
 
     const inviteCode = nanoid(6).toUpperCase();
