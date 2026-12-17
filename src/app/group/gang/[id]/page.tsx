@@ -451,8 +451,8 @@ function GangDetailInner() {
           </div>
         )}
 
-        {/* ── Store cards — hidden when active buy exists ── */}
-        {activeBuys.length === 0 && <FeaturedStores gangId={gangId} />}
+        {/* ── Store cards — always visible ── */}
+        <FeaturedStores gangId={gangId} />
 
         {/* ── Members + invite code ── */}
         <div className="mb-4 card-enter card-enter-5">
