@@ -675,7 +675,7 @@ function FeaturedStores({ gangId }: { gangId: string }) {
                         const res = await fetch("/api/group-orders/commit", {
                           method: "POST",
                           headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({ restaurantId: store.id, returnTo: `/group/gang/${gangId}` }),
+                          body: JSON.stringify({ gangId, restaurantId: store.id, returnTo: `/group/gang/${gangId}` }),
                         });
                         const data = await res.json();
                         if (data.success) window.location.href = data.data.authorizationUrl;
