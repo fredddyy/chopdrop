@@ -107,11 +107,18 @@ function GangDetailInner() {
 
   useEffect(() => { loadData(); }, [loadData]);
 
-  // Poll for updates every 10s when there's an active buy
+  // Poll for updates every 10s when there's an active buy + auto-close expired
   useEffect(() => {
     const hasActive = groupBuys.some(b => b.status === "OPEN" || b.status === "CLOSED");
     if (!hasActive) return;
-    const iv = setInterval(() => loadData(), 10000);
+    const iv = setInterval(async () => {
+      // Auto-close any expired OPEN buys
+      const expiredOpen = groupBuys.find(b => b.status === "OPEN" && new Date(b.deadline) <= new Date());
+      if (expiredOpen) {
+        await fetch(`/api/group-orders/${expiredOpen.id}/close`, { method: "POST" }).catch(() => {});
+      }
+      loadData();
+    }, 10000);
     return () => clearInterval(iv);
   }, [groupBuys, loadData]);
 
@@ -359,19 +366,8 @@ function GangDetailInner() {
           // State 2: Timer running, user hasn't committed → handled by store cards below
           if (!isTimerDone && !activeBuy.myCommitment) return null;
 
-          // State 3: Timer running, user committed → Waiting
-          if (!isTimerDone && activeBuy.myCommitment) {
-            return (
-              <div className="rounded-[12px] p-4 mb-5 text-center card-enter card-enter-4" style={{ background: "var(--emerald-soft)", border: "1px solid var(--emerald)" }}>
-                <p className="text-[14px] font-bold" style={{ color: "var(--emerald)" }}>
-                  You&apos;re committed to {activeBuy.restaurantName}
-                </p>
-                <p className="text-[11px] mt-1" style={{ color: "var(--text-secondary)" }}>
-                  {activeBuy.paidMemberCount} of 3 needed &middot; {discount > 0 ? `${discount}% off so far` : `${3 - activeBuy.paidMemberCount} more to unlock 30% off`} &middot; {timeLeft(activeBuy.deadline)}
-                </p>
-              </div>
-            );
-          }
+          // State 3: Timer running, user committed → no extra card needed, banner shows status
+          if (!isTimerDone && activeBuy.myCommitment) return null;
 
           // State 4: Timer done, tier met (CLOSED), user committed → Order now
           if ((isTimerDone || isClosed) && activeBuy.myCommitment && discount > 0) {
