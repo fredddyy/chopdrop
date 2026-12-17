@@ -426,15 +426,14 @@ function GangDetailInner() {
           <div className="card-enter card-enter-4">
             <div className="grid grid-cols-3 gap-2 mb-5">
               {[
-                { people: "3+", discount: "30%", color: "#D4A24E", solid: "#D4A24E", pattern: "radial-gradient(circle at 85% 15%, rgba(255,255,255,0.15) 0%, transparent 50%), radial-gradient(circle at 15% 85%, rgba(255,255,255,0.1) 0%, transparent 40%)" },
-                { people: "5+", discount: "40%", color: "white", solid: "var(--coral)", pattern: "radial-gradient(circle at 90% 20%, rgba(255,255,255,0.12) 0%, transparent 45%), radial-gradient(circle at 10% 80%, rgba(255,255,255,0.08) 0%, transparent 35%)" },
-                { people: "10+", discount: "50%", color: "white", solid: "var(--emerald)", pattern: "radial-gradient(circle at 85% 15%, rgba(255,255,255,0.15) 0%, transparent 50%), radial-gradient(circle at 15% 85%, rgba(255,255,255,0.1) 0%, transparent 40%)" },
+                { people: "3+", discount: "30%", color: "#D4A24E", bg: "#FEF9EF", border: "#D4A24E" },
+                { people: "5+", discount: "40%", color: "var(--coral)", bg: "var(--coral-soft)", border: "var(--coral)" },
+                { people: "10+", discount: "50%", color: "var(--emerald)", bg: "var(--emerald-soft)", border: "var(--emerald)" },
               ].map((tier, i) => (
-                <div key={i} className="rounded-[14px] p-3.5 flex flex-col items-center text-center" style={{ background: tier.solid, backgroundImage: tier.pattern, overflow: "hidden", position: "relative" }}>
+                <div key={i} className="rounded-[14px] p-3 flex flex-col items-center text-center" style={{ background: tier.bg, border: `1.5px solid ${tier.border}` }}>
                   <p className="text-[22px] font-extrabold tabular-nums leading-none" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: tier.color }}>{tier.discount}</p>
-                  <p className="text-[9px] font-extrabold mt-0.5 uppercase tracking-[0.08em]" style={{ color: tier.color, opacity: 0.8 }}>off</p>
-                  <div className="w-[24px] h-[1px] my-2" style={{ background: `${tier.color}33` }} />
-                  <p className="text-[10px] font-bold" style={{ color: tier.color, opacity: 0.9 }}>if {tier.people} buy</p>
+                  <p className="text-[9px] font-extrabold mt-0.5" style={{ color: tier.color }}>off</p>
+                  <p className="text-[10px] font-medium mt-1.5" style={{ color: "var(--text-muted)" }}>if {tier.people} buy</p>
                 </div>
               ))}
             </div>
