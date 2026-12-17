@@ -316,7 +316,7 @@ function GangDetailInner() {
                 const isExpired = new Date(activeBuy.deadline) <= new Date();
                 const canOrder = isClosed && activeBuy.myCommitment && currentTierDiscount > 0;
 
-                const cardContent = (
+                const cardContent = (<>
                   <div className="relative" style={{ height: activeBuy.restaurantBanner ? "120px" : "70px", background: "var(--sand)" }}>
                     {activeBuy.restaurantBanner ? (
                       // eslint-disable-next-line @next/next/no-img-element
