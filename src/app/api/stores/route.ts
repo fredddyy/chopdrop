@@ -40,6 +40,10 @@ export async function GET(request: NextRequest) {
       imageUrl: true,
       bannerUrl: true,
       sortOrder: true,
+      groupTarget: true,
+      groupDiscount: true,
+      groupWindowMins: true,
+      deliveryFee: true,
       latitude: true,
       longitude: true,
       products: {
