@@ -433,13 +433,10 @@ function GangDetailInner() {
                 <div key={i} className="rounded-[14px] p-3 flex flex-col items-center text-center" style={{ background: tier.bg }}>
                   <p className="text-[20px] font-extrabold tabular-nums leading-none" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: tier.color }}>{tier.discount}</p>
                   <p className="text-[9px] font-bold mt-0.5" style={{ color: tier.color }}>off</p>
-                  <p className="text-[11px] font-bold mt-1.5" style={{ color: "var(--text)" }}>{tier.people}</p>
+                  <p className="text-[10px] font-medium mt-1.5" style={{ color: "var(--text-muted)" }}>if {tier.people} buy</p>
                 </div>
               ))}
             </div>
-            <p className="text-[11px] mb-5" style={{ color: "var(--text-muted)" }}>
-              Pick a store below. Pay {"\u20A6"}1,000. When 3+ members commit, everyone saves.
-            </p>
           </div>
         )}
 
@@ -605,14 +602,6 @@ function FeaturedStores() {
                   <img src={store.imageUrl} alt="" className="w-full h-full object-cover" />
                 </div>
               )}
-              {/* Group tier badge — bottom right of banner */}
-              <div className="absolute bottom-2 right-2 flex items-center gap-1 px-2.5 py-1.5 rounded-full" style={{ background: "rgba(0,0,0,0.7)" }}>
-                <span className="text-[8px] font-bold tabular-nums" style={{ color: "#D4A24E" }}>3+=30%</span>
-                <span className="text-[8px] font-bold" style={{ color: "rgba(255,255,255,0.3)" }}>&middot;</span>
-                <span className="text-[8px] font-bold tabular-nums" style={{ color: "var(--coral-soft)" }}>5+=40%</span>
-                <span className="text-[8px] font-bold" style={{ color: "rgba(255,255,255,0.3)" }}>&middot;</span>
-                <span className="text-[8px] font-bold tabular-nums" style={{ color: "var(--emerald)" }}>10+=50%</span>
-              </div>
             </Link>
             {/* Card body */}
             <div className="p-3.5">
