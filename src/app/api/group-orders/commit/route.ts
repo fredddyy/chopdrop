@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
   if (!user) return NextResponse.json({ success: false, error: "Not authenticated" }, { status: 401 });
 
   const body = await request.json();
-  const { gangId, groupOrderId, restaurantId, deliveryAddress } = body;
+  const { gangId, groupOrderId, restaurantId, deliveryAddress, returnTo } = body;
 
   const origin = request.headers.get("origin") || request.nextUrl.origin;
 
@@ -124,7 +124,7 @@ export async function POST(request: NextRequest) {
           data: { commitmentRef: commitRef },
         });
       }
-      const callbackUrl = `${origin}/store/${restaurantId}?commitment_ref=${commitRef}`;
+      const callbackUrl = returnTo ? `${origin}${returnTo}?commitment_ref=${commitRef}` : `${origin}/store/${restaurantId}?commitment_ref=${commitRef}`;
       const paystack = await initializeTransaction({
         email: user.email, amount: COMMITMENT_FEE, reference: commitRef, callbackUrl,
       });

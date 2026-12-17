@@ -107,19 +107,30 @@ function GangDetailInner() {
 
   useEffect(() => { loadData(); }, [loadData]);
 
+  // Poll for updates every 10s when there's an active buy
+  useEffect(() => {
+    const hasActive = groupBuys.some(b => b.status === "OPEN" || b.status === "CLOSED");
+    if (!hasActive) return;
+    const iv = setInterval(() => loadData(), 10000);
+    return () => clearInterval(iv);
+  }, [groupBuys, loadData]);
+
   // Handle Paystack return — verify commitment
   useEffect(() => {
     const commitRef = searchParams.get("commitment_ref");
-    if (!commitRef || !groupBuys.length) return;
-    const activeBuy = groupBuys.find(b => b.status === "OPEN" && new Date(b.deadline) > new Date());
-    if (!activeBuy) return;
+    if (!commitRef) return;
 
     async function verify() {
       try {
-        await fetch(`/api/group-orders/${activeBuy!.id}/verify-commitment?reference=${commitRef}`);
-        // Refresh data to show updated commitment count
+        // Try all group orders for this gang to find the one with this commitment
+        const res = await fetch(`/api/group-orders?gangId=${gangId}`);
+        const data = await res.json();
+        if (data.success) {
+          for (const order of data.data || []) {
+            await fetch(`/api/group-orders/${order.id}/verify-commitment?reference=${commitRef}`).catch(() => {});
+          }
+        }
         loadData();
-        // Clean URL
         window.history.replaceState({}, "", window.location.pathname);
       } catch { /* silent */ }
     }
@@ -441,7 +452,7 @@ function GangDetailInner() {
         )}
 
         {/* ── Store cards — hidden when active buy exists ── */}
-        {activeBuys.length === 0 && <FeaturedStores />}
+        {activeBuys.length === 0 && <FeaturedStores gangId={gangId} />}
 
         {/* ── Members + invite code ── */}
         <div className="mb-4 card-enter card-enter-5">
@@ -561,7 +572,7 @@ function GangDetailInner() {
   );
 }
 
-function FeaturedStores() {
+function FeaturedStores({ gangId }: { gangId: string }) {
   const [stores, setStores] = useState<{ id: string; name: string; imageUrl: string | null; bannerUrl: string | null; address: string | null; groupDiscount: number; groupTarget: number; groupWindowMins: number }[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
@@ -664,7 +675,7 @@ function FeaturedStores() {
                         const res = await fetch("/api/group-orders/commit", {
                           method: "POST",
                           headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({ restaurantId: store.id }),
+                          body: JSON.stringify({ restaurantId: store.id, returnTo: `/group/gang/${gangId}` }),
                         });
                         const data = await res.json();
                         if (data.success) window.location.href = data.data.authorizationUrl;
