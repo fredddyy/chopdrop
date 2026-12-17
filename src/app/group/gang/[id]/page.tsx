@@ -421,6 +421,21 @@ function GangDetailInner() {
           </div>
         )}
 
+        {/* ── Tier cards ── */}
+        <div className="grid grid-cols-3 gap-2 mb-5 card-enter card-enter-4">
+          {[
+            { people: "3+", discount: "30%", color: "#D4A24E", bg: "#FEF9EF" },
+            { people: "5+", discount: "40%", color: "var(--coral)", bg: "var(--coral-soft)" },
+            { people: "10+", discount: "50%", color: "var(--emerald)", bg: "var(--emerald-soft)" },
+          ].map((tier, i) => (
+            <div key={i} className="rounded-[14px] p-3 flex flex-col items-center text-center" style={{ background: tier.bg }}>
+              <p className="text-[20px] font-extrabold tabular-nums leading-none" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: tier.color }}>{tier.discount}</p>
+              <p className="text-[9px] font-bold mt-0.5" style={{ color: tier.color }}>off</p>
+              <p className="text-[11px] font-bold mt-1.5" style={{ color: "var(--text)" }}>{tier.people}</p>
+            </div>
+          ))}
+        </div>
+
         {/* ── Featured stores — primary content ── */}
         <FeaturedStores />
 
