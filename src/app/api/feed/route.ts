@@ -45,6 +45,7 @@ export async function GET(request: Request) {
               userId: true,
               subtotal: true,
               paymentStatus: true,
+              commitmentPaid: true,
               createdAt: true,
               user: {
                 select: { firstName: true },
@@ -222,7 +223,9 @@ export async function GET(request: Request) {
 
     const activeOrder = r.groupOrders[0];
     if (activeOrder) {
-      const paidMembers = activeOrder.members.filter(m => m.paymentStatus === "SUCCESS");
+      const paidMembers = activeOrder.members.filter((m: { commitmentPaid: boolean }) => m.commitmentPaid);
+      // Only show as active if at least 1 person actually paid commitment
+      if (paidMembers.length === 0) { /* skip — no one committed yet */ } else {
       const allMembers = activeOrder.members;
       const { discount, tierIndex, nextTier } = getGroupDiscount(tiers, paidMembers.length);
 
@@ -247,7 +250,7 @@ export async function GET(request: Request) {
         lowestPrice,
         createdAt: activeOrder.createdAt.toISOString(),
       });
-    } else {
+    }} else {
       // Skip restaurants with no matching products when filtering by category
       if (category && r._count.products === 0 && (category !== "Food" || r.meals.length === 0)) continue;
 
