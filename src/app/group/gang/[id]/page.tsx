@@ -30,6 +30,7 @@ interface GangDetail {
 
 interface GroupBuy {
   id: string;
+  restaurantId: string | null;
   restaurantName: string;
   restaurantImage: string | null;
   restaurantBanner: string | null;
@@ -310,8 +311,26 @@ function GangDetailInner() {
           return (
             <div className="mb-5 card-enter card-enter-3">
               {/* Restaurant card — only when group buy is active */}
-              {activeBuy && (
-                <div className="rounded-[16px] overflow-hidden mb-3" style={{ background: "var(--card)", border: "1px solid var(--emerald)" }}>
+              {activeBuy && (() => {
+                const isClosed = activeBuy.status === "CLOSED";
+                const isExpired = new Date(activeBuy.deadline) <= new Date();
+                const canOrder = isClosed && activeBuy.myCommitment && currentTierDiscount > 0;
+                const CardWrapper = canOrder && activeBuy.restaurantId ? Link : "div" as unknown as typeof Link;
+                const wrapperProps = canOrder && activeBuy.restaurantId ? {
+                  href: `/store/${activeBuy.restaurantId}`,
+                  onClick: () => {
+                    localStorage.setItem("chopdrop-active-group-buy", JSON.stringify({
+                      groupOrderId: activeBuy.id,
+                      inviteCode: activeBuy.inviteCode,
+                      discount: currentTierDiscount,
+                      commitmentPaid: true,
+                      deliveryAddress: activeBuy.deliveryAddress,
+                    }));
+                  },
+                } : {};
+
+                return (
+                <CardWrapper {...wrapperProps} className={`rounded-[16px] overflow-hidden mb-3 block ${canOrder ? "press-feedback" : ""}`} style={{ background: "var(--card)", border: `1px solid ${canOrder ? "var(--coral)" : "var(--emerald)"}` }}>
                   <div className="relative" style={{ height: activeBuy.restaurantBanner ? "120px" : "70px", background: "var(--sand)" }}>
                     {activeBuy.restaurantBanner ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -326,28 +345,39 @@ function GangDetailInner() {
                         <span className="text-[24px] font-extrabold text-white" style={{ opacity: 0.4 }}>{activeBuy.restaurantName.charAt(0)}</span>
                       </div>
                     )}
-                    {/* Logo overlay */}
                     {activeBuy.restaurantBanner && activeBuy.restaurantImage && (
                       <div className="absolute bottom-2 left-3 w-[38px] h-[38px] rounded-[10px] overflow-hidden" style={{ border: "3px solid white" }}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={activeBuy.restaurantImage} alt="" className="w-full h-full object-cover" />
                       </div>
                     )}
-                    {/* Timer + people badge — bottom right */}
-                    <div className="absolute bottom-2 right-2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full" style={{ background: "rgba(0,0,0,0.7)" }}>
-                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /></svg>
-                      <span className="text-[9px] font-bold text-white tabular-nums">{commitments}/3</span>
-                      <span className="text-[9px] font-bold tabular-nums" style={{ color: "var(--emerald)" }}>{timeLeft(activeBuy.deadline)}</span>
+                    {/* Badge — timer when open, discount when closed */}
+                    <div className="absolute bottom-2 right-2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full" style={{ background: canOrder ? "var(--coral)" : "rgba(0,0,0,0.7)" }}>
+                      {canOrder ? (
+                        <>
+                          <span className="text-[9px] font-bold text-white">{currentTierDiscount}% off</span>
+                          <span className="text-[9px] font-bold text-white opacity-70">Tap to order</span>
+                        </>
+                      ) : (
+                        <>
+                          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /></svg>
+                          <span className="text-[9px] font-bold text-white tabular-nums">{commitments}/3</span>
+                          <span className="text-[9px] font-bold tabular-nums" style={{ color: "var(--emerald)" }}>{isExpired ? "Closing..." : timeLeft(activeBuy.deadline)}</span>
+                        </>
+                      )}
                     </div>
                   </div>
                   <div className="p-3">
                     <p className="text-[15px] font-extrabold" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>{activeBuy.restaurantName}</p>
-                    <p className="text-[11px] mt-0.5" style={{ color: "var(--emerald)" }}>
-                      {commitments > 0 && currentTierDiscount > 0 ? `${currentTierDiscount}% off unlocked` : "Filling up"} &middot; {commitments} {commitments === 1 ? "commitment" : "commitments"}
+                    <p className="text-[11px] mt-0.5" style={{ color: canOrder ? "var(--coral)" : "var(--emerald)" }}>
+                      {canOrder
+                        ? `${currentTierDiscount}% off locked \u2014 tap to order`
+                        : commitments > 0 && currentTierDiscount > 0 ? `${currentTierDiscount}% off unlocked` : `Filling up \u00B7 ${commitments} ${commitments === 1 ? "commitment" : "commitments"}`}
                     </p>
                   </div>
-                </div>
-              )}
+                </CardWrapper>
+                );
+              })()}
 
             </div>
           );
@@ -369,29 +399,8 @@ function GangDetailInner() {
           // State 3: Timer running, user committed → no extra card needed, banner shows status
           if (!isTimerDone && activeBuy.myCommitment) return null;
 
-          // State 4: Timer done, tier met (CLOSED), user committed → Order now
-          if ((isTimerDone || isClosed) && activeBuy.myCommitment && discount > 0) {
-            return (
-              <button
-                type="button"
-                onClick={() => {
-                  localStorage.setItem("chopdrop-active-group-buy", JSON.stringify({
-                    groupOrderId: activeBuy.id,
-                    inviteCode: activeBuy.inviteCode,
-                    discount,
-                    commitmentPaid: true,
-                    deliveryAddress: activeBuy.deliveryAddress,
-                  }));
-                  router.push("/home");
-                }}
-                className="w-full h-[50px] rounded-[12px] flex items-center justify-between px-5 text-[15px] font-bold text-white press-feedback mb-5 card-enter card-enter-4"
-                style={{ background: "var(--coral)" }}
-              >
-                <span>Order from {activeBuy.restaurantName} &mdash; {discount}% off</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
-              </button>
-            );
-          }
+          // State 4: Timer done, tier met — restaurant card handles navigation
+          if ((isTimerDone || isClosed) && activeBuy.myCommitment && discount > 0) return null;
 
           // State 5: Timer done, tier NOT met or not committed → show result
           return (

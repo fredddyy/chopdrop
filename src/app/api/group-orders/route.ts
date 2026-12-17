@@ -82,6 +82,7 @@ export async function GET(request: NextRequest) {
       const myMember = user ? o.members.find((m: { userId: string }) => m.userId === user.id) : null;
       return {
         id: o.id,
+        restaurantId: o.restaurantId,
         restaurantName: o.restaurant!.name,
         restaurantImage: o.restaurant!.imageUrl,
         restaurantBanner: o.restaurant!.bannerUrl,
