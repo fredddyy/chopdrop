@@ -421,28 +421,30 @@ function GangDetailInner() {
           </div>
         )}
 
-        {/* ── Tier cards + explainer ── */}
-        <div className="card-enter card-enter-4">
-          <div className="grid grid-cols-3 gap-2 mb-2">
-            {[
-              { people: "3+", discount: "30%", color: "#D4A24E", bg: "#FEF9EF" },
-              { people: "5+", discount: "40%", color: "var(--coral)", bg: "var(--coral-soft)" },
-              { people: "10+", discount: "50%", color: "var(--emerald)", bg: "var(--emerald-soft)" },
-            ].map((tier, i) => (
-              <div key={i} className="rounded-[14px] p-3 flex flex-col items-center text-center" style={{ background: tier.bg }}>
-                <p className="text-[20px] font-extrabold tabular-nums leading-none" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: tier.color }}>{tier.discount}</p>
-                <p className="text-[9px] font-bold mt-0.5" style={{ color: tier.color }}>off</p>
-                <p className="text-[11px] font-bold mt-1.5" style={{ color: "var(--text)" }}>{tier.people}</p>
-              </div>
-            ))}
+        {/* ── Tier cards + explainer — only when no active buy ── */}
+        {activeBuys.length === 0 && (
+          <div className="card-enter card-enter-4">
+            <div className="grid grid-cols-3 gap-2 mb-2">
+              {[
+                { people: "3+", discount: "30%", color: "#D4A24E", bg: "#FEF9EF" },
+                { people: "5+", discount: "40%", color: "var(--coral)", bg: "var(--coral-soft)" },
+                { people: "10+", discount: "50%", color: "var(--emerald)", bg: "var(--emerald-soft)" },
+              ].map((tier, i) => (
+                <div key={i} className="rounded-[14px] p-3 flex flex-col items-center text-center" style={{ background: tier.bg }}>
+                  <p className="text-[20px] font-extrabold tabular-nums leading-none" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: tier.color }}>{tier.discount}</p>
+                  <p className="text-[9px] font-bold mt-0.5" style={{ color: tier.color }}>off</p>
+                  <p className="text-[11px] font-bold mt-1.5" style={{ color: "var(--text)" }}>{tier.people}</p>
+                </div>
+              ))}
+            </div>
+            <p className="text-[11px] mb-5" style={{ color: "var(--text-muted)" }}>
+              Pick a store below. Pay {"\u20A6"}1,000. When 3+ members commit, everyone saves.
+            </p>
           </div>
-          <p className="text-[11px] mb-5" style={{ color: "var(--text-muted)" }}>
-            Pay {"\u20A6"}1,000 to start. Others join. Everyone saves.
-          </p>
-        </div>
+        )}
 
-        {/* ── Pick a store ── */}
-        <FeaturedStores />
+        {/* ── Store cards — hidden when active buy exists ── */}
+        {activeBuys.length === 0 && <FeaturedStores />}
 
         {/* ── Members + invite code ── */}
         <div className="mb-4 card-enter card-enter-5">
@@ -603,10 +605,13 @@ function FeaturedStores() {
                   <img src={store.imageUrl} alt="" className="w-full h-full object-cover" />
                 </div>
               )}
-              {/* Tier badge — bottom right of banner */}
-              <div className="absolute bottom-2 right-2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full" style={{ background: "rgba(0,0,0,0.7)" }}>
-                <span className="text-[9px] font-bold text-white tabular-nums">{store.groupTarget || 3}+ = {store.groupDiscount || 15}% off</span>
-                <span className="text-[9px] font-bold tabular-nums" style={{ color: "var(--emerald)" }}>{store.groupWindowMins || 25}m</span>
+              {/* Group tier badge — bottom right of banner */}
+              <div className="absolute bottom-2 right-2 flex items-center gap-1 px-2.5 py-1.5 rounded-full" style={{ background: "rgba(0,0,0,0.7)" }}>
+                <span className="text-[8px] font-bold tabular-nums" style={{ color: "#D4A24E" }}>3+=30%</span>
+                <span className="text-[8px] font-bold" style={{ color: "rgba(255,255,255,0.3)" }}>&middot;</span>
+                <span className="text-[8px] font-bold tabular-nums" style={{ color: "var(--coral-soft)" }}>5+=40%</span>
+                <span className="text-[8px] font-bold" style={{ color: "rgba(255,255,255,0.3)" }}>&middot;</span>
+                <span className="text-[8px] font-bold tabular-nums" style={{ color: "var(--emerald)" }}>10+=50%</span>
               </div>
             </Link>
             {/* Card body */}
