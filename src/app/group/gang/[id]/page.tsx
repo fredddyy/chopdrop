@@ -563,6 +563,8 @@ function GangDetailInner() {
 
 function FeaturedStores() {
   const [stores, setStores] = useState<{ id: string; name: string; imageUrl: string | null; bannerUrl: string | null; address: string | null; groupDiscount: number; groupTarget: number; groupWindowMins: number }[]>([]);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [paying, setPaying] = useState(false);
 
   useEffect(() => {
     fetch("/api/stores?category=Food")
@@ -579,9 +581,11 @@ function FeaturedStores() {
         Pick a store
       </h3>
       <div className="flex flex-col gap-4">
-        {stores.slice(0, 6).map((store) => (
-          <div key={store.id} className="rounded-[16px] overflow-hidden" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
-            {/* Banner with badge */}
+        {stores.slice(0, 6).map((store) => {
+          const isExpanded = expandedId === store.id;
+          return (
+          <div key={store.id} className="rounded-[16px] overflow-hidden" style={{ background: "var(--card)", border: isExpanded ? "1px solid var(--coral)" : "1px solid var(--border)", transition: "border-color 200ms ease-out" }}>
+            {/* Banner */}
             <Link href={`/store/${store.id}`} className="block relative press-feedback" style={{ height: store.bannerUrl ? "130px" : "80px", background: "var(--sand)" }}>
               {store.bannerUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -603,35 +607,91 @@ function FeaturedStores() {
                 </div>
               )}
             </Link>
+
             {/* Card body */}
             <div className="p-3.5">
               <Link href={`/store/${store.id}`} className="press-feedback">
                 <h3 className="text-[15px] font-extrabold tracking-[-0.02em]" style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: "var(--text)" }}>{store.name}</h3>
               </Link>
-              <button
-                type="button"
-                onClick={() => {
-                  fetch("/api/group-orders/commit", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ restaurantId: store.id }),
-                  })
-                    .then(r => r.json())
-                    .then(d => {
-                      if (d.success) window.location.href = d.data.authorizationUrl;
-                      else alert(d.error || "Something went wrong");
-                    })
-                    .catch(() => alert("Couldn\u2019t connect"));
-                }}
-                className="w-full h-[38px] rounded-[10px] flex items-center justify-between px-4 mt-2 text-[12px] font-bold text-white press-feedback"
-                style={{ background: "var(--coral)" }}
-              >
-                <span>Start group buy</span>
-                <span className="text-[11px] font-medium opacity-80">{"\u20A6"}1,000</span>
-              </button>
+
+              {!isExpanded ? (
+                /* Collapsed — tap to expand */
+                <button
+                  type="button"
+                  onClick={() => setExpandedId(store.id)}
+                  className="w-full h-[38px] rounded-[10px] flex items-center justify-between px-4 mt-2 text-[12px] font-bold text-white press-feedback"
+                  style={{ background: "var(--coral)" }}
+                >
+                  <span>Start group buy</span>
+                  <span className="text-[11px] font-medium opacity-80">{"\u20A6"}1,000</span>
+                </button>
+              ) : (
+                /* Expanded — commitment details */
+                <div className="mt-3">
+                  {/* How it works */}
+                  <div className="rounded-[10px] p-3 mb-3" style={{ background: "var(--sand)" }}>
+                    <div className="flex flex-col gap-1.5">
+                      <p className="text-[11px]" style={{ color: "var(--text-secondary)" }}>
+                        <strong style={{ color: "var(--text)" }}>1.</strong> You pay {"\u20A6"}1,000 commitment now
+                      </p>
+                      <p className="text-[11px]" style={{ color: "var(--text-secondary)" }}>
+                        <strong style={{ color: "var(--text)" }}>2.</strong> Timer starts ({store.groupWindowMins || 25} min)
+                      </p>
+                      <p className="text-[11px]" style={{ color: "var(--text-secondary)" }}>
+                        <strong style={{ color: "var(--text)" }}>3.</strong> Group members commit to {store.name}
+                      </p>
+                      <p className="text-[11px]" style={{ color: "var(--text-secondary)" }}>
+                        <strong style={{ color: "var(--text)" }}>4.</strong> 3+ people = everyone gets up to 50% off
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Commitment info */}
+                  <div className="flex items-center justify-between mb-3">
+                    <div>
+                      <p className="text-[13px] font-bold" style={{ color: "var(--text)" }}>{"\u20A6"}1,000 commitment</p>
+                      <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>Credited to your order. Refunded if group doesn&apos;t fill.</p>
+                    </div>
+                  </div>
+
+                  {/* Pay button */}
+                  <button
+                    type="button"
+                    disabled={paying}
+                    onClick={async () => {
+                      setPaying(true);
+                      try {
+                        const res = await fetch("/api/group-orders/commit", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ restaurantId: store.id }),
+                        });
+                        const data = await res.json();
+                        if (data.success) window.location.href = data.data.authorizationUrl;
+                        else { alert(data.error || "Something went wrong"); setPaying(false); }
+                      } catch { alert("Couldn\u2019t connect"); setPaying(false); }
+                    }}
+                    className="w-full h-[44px] rounded-[10px] flex items-center justify-center gap-2 text-[14px] font-bold text-white press-feedback disabled:opacity-50"
+                    style={{ background: "var(--coral)" }}
+                  >
+                    {paying ? "Connecting\u2026" : `Pay ${"\u20A6"}1,000 \u00B7 Start`}
+                  </button>
+
+                  {/* Cancel */}
+                  <button
+                    type="button"
+                    onClick={() => setExpandedId(null)}
+                    className="w-full text-center mt-2 text-[12px] font-medium press-feedback py-1"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
