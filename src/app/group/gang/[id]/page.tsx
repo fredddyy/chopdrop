@@ -356,21 +356,8 @@ function GangDetailInner() {
           // No active buy → no action button (users start from store cards below)
           if (!activeBuy) return null;
 
-          // State 2: Timer running, user hasn't committed → Commit
-          if (!isTimerDone && !activeBuy.myCommitment) {
-            return (
-              <button
-                type="button"
-                onClick={() => handleCommitToGroupBuy(activeBuy.id)}
-                disabled={committing}
-                className="w-full h-[50px] rounded-[12px] flex items-center justify-between px-5 text-[15px] font-bold text-white press-feedback disabled:opacity-50 mb-5 card-enter card-enter-4"
-                style={{ background: "var(--emerald)" }}
-              >
-                <span>{committing ? "Joining\u2026" : `Commit to ${activeBuy.restaurantName}`}</span>
-                <span className="text-[12px] font-medium opacity-80">{"\u20A6"}1,000</span>
-              </button>
-            );
-          }
+          // State 2: Timer running, user hasn't committed → handled by store cards below
+          if (!isTimerDone && !activeBuy.myCommitment) return null;
 
           // State 3: Timer running, user committed → Waiting
           if (!isTimerDone && activeBuy.myCommitment) {
